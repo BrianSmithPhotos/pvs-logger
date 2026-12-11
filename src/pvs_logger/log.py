@@ -109,7 +109,7 @@ class WeatherLogger:
 
 
 async def run(data_dir: Path) -> None:
-    panel_filter = panels.NewReportFilter()
+    panel_filter = panels.NewReportFilter(data_dir / "panels")
     weather_logger = WeatherLogger(data_dir)
     async with aiohttp.ClientSession() as session:
         pvs = pvs_from_env(session)

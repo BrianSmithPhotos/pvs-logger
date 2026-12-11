@@ -1,6 +1,8 @@
 """Per-panel (microinverter) readings."""
 
+import csv
 from datetime import datetime
+from pathlib import Path
 
 from pypvs import PVS
 
@@ -39,12 +41,14 @@ class NewReportFilter:
     """Pass a row only when that inverter's report time has changed.
 
     Inverters report every few minutes but we poll every 60 s, so most polls
-    repeat the last report. After a restart the first poll writes once more,
-    which can duplicate one row per panel; analysis can drop exact duplicates.
+    repeat the last report. The last report times are read back from the
+    newest CSV on start, so a restart does not write a report twice.
     """
 
-    def __init__(self) -> None:
-        self._last: dict[str, str] = {}
+    def __init__(self, folder: Path) -> None:
+        files = sorted(folder.glob("*.csv"))
+        rows = csv.DictReader(files[-1].read_text().splitlines()) if files else []
+        self._last: dict[str, str] = {r["serial"]: r["timestamp"] for r in rows}
 
     def new_rows(self, rows: list[dict]) -> list[dict]:
         fresh = [r for r in rows if self._last.get(r["serial"]) != r["timestamp"]]
