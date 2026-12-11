@@ -41,3 +41,7 @@ Daily CSVs under `PVS_DATA_DIR`:
   PV, home load and grid. `net_p` is + importing, - exporting.
 - `panels/<date>.csv` - one row per microinverter report (every 5 min,
   arriving 5-10 min late): power, lifetime kWh, temperature, DC volts and amps.
+- `weather/<date>.csv` - every 15 min from [Open-Meteo](https://open-meteo.com)
+  (CC BY 4.0): temperature, solar radiation (W/m², mean of the preceding
+  15 min), precipitation, sunshine seconds and cloud cover. Model estimates
+  for the location's ~1 km grid cell, not station readings.

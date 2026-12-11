@@ -2,6 +2,7 @@
 
 <data_dir>/system/<date>.csv  one row per poll: livedata and grid counters
 <data_dir>/panels/<date>.csv  one row per new microinverter report
+<data_dir>/weather/<date>.csv one row per finished 15-min weather slot
 """
 
 import asyncio
@@ -9,13 +10,14 @@ import csv
 import logging
 import os
 import time
+from datetime import datetime
 from pathlib import Path
 
 import aiohttp
 from dotenv import load_dotenv
 from pypvs import PVS, PVSError
 
-from pvs_logger import panels
+from pvs_logger import panels, weather
 from pvs_logger.read import pvs_from_env, read_livedata
 
 INTERVAL_S = 60
@@ -70,8 +72,45 @@ async def poll_once(pvs: PVS, data_dir: Path, panel_filter: panels.NewReportFilt
     log.info("system row, %d panel rows", len(panel_rows))
 
 
+def last_timestamp(folder: Path) -> datetime | None:
+    """Timestamp of the last row in the newest CSV, so a restart does not
+    re-write slots it already has."""
+    files = sorted(folder.glob("*.csv"))
+    if not files:
+        return None
+    last_line = files[-1].read_text().splitlines()[-1]
+    stamp = last_line.split(",")[0]
+    return None if stamp == "timestamp" else datetime.fromisoformat(stamp)
+
+
+class WeatherLogger:
+    """Fetch weather every 15 min and write only slots newer than the last one.
+
+    Slots are compared as datetimes, not strings: at the autumn clock change
+    local times repeat and the ISO strings would sort out of order.
+    """
+
+    def __init__(self, data_dir: Path) -> None:
+        self._folder = data_dir / "weather"
+        self._next_fetch = 0.0
+        self._last_slot = last_timestamp(self._folder)
+
+    async def maybe_log(self, session: aiohttp.ClientSession) -> None:
+        if time.monotonic() < self._next_fetch:
+            return
+        self._next_fetch = time.monotonic() + weather.INTERVAL_S
+        rows = [r for r in await weather.read_weather_rows(session)
+                if self._last_slot is None
+                or datetime.fromisoformat(r["timestamp"]) > self._last_slot]
+        append_rows(self._folder, weather.COLUMNS, rows)
+        if rows:
+            self._last_slot = datetime.fromisoformat(rows[-1]["timestamp"])
+        log.info("%d weather rows", len(rows))
+
+
 async def run(data_dir: Path) -> None:
     panel_filter = panels.NewReportFilter()
+    weather_logger = WeatherLogger(data_dir)
     async with aiohttp.ClientSession() as session:
         pvs = pvs_from_env(session)
         while True:
@@ -80,8 +119,13 @@ async def run(data_dir: Path) -> None:
             # the lifetime counters cover the gap.
             try:
                 await poll_once(pvs, data_dir, panel_filter)
-            except (PVSError, aiohttp.ClientError) as err:
+            except (PVSError, aiohttp.ClientError, TimeoutError) as err:
                 log.warning("poll failed: %s", err)
+            # Separate try: an internet outage must not stop PVS logging.
+            try:
+                await weather_logger.maybe_log(session)
+            except (aiohttp.ClientError, TimeoutError, KeyError) as err:
+                log.warning("weather failed: %s", err)
             await asyncio.sleep(INTERVAL_S - (time.monotonic() - started))
 
 
