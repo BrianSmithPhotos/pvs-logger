@@ -30,11 +30,19 @@ Each step ends with a check. Do not start the next step until the check passes.
 - Check: run for an hour, confirm no gaps and sensible values, and find the
   inverter and meter refresh interval.
 
-## 3. Run on the Synology
+## 3. Run on the Mac, copy to the NAS
 
-- Package as a small Docker image; run under Container Manager.
-- Write CSVs to a NAS share; restart automatically.
-- Check: runs overnight and survives a NAS reboot.
+The Mac Studio never sleeps (it serves DNS) and the NAS is only reachable
+when the Mac is on, so the Mac is the logger host.
+
+- Write CSVs to `~/Library/Application Support/pvs-logger` (outside the repo,
+  so `git clean` or a re-clone cannot touch it).
+- LaunchAgent `photos.briansmith.pvs-logger` runs `pvs-log` at login and
+  restarts it if it exits. Install with `launchd/install.sh`.
+- Hourly LaunchAgent `photos.briansmith.pvs-logger.sync` copies the folder to
+  the NAS share `Data/pvs-logger` with rsync when it is mounted (copy only,
+  never delete on the NAS); skips quietly when not.
+- Check: runs overnight, survives a Mac reboot, NAS copy matches.
 
 ## 4. Look at the data (later)
 

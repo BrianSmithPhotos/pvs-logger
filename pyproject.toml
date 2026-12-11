@@ -15,6 +15,7 @@ dependencies = [
 
 [project.scripts]
 pvs-read = "pvs_logger.read:main"
+pvs-log = "pvs_logger.log:main"
 
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14.0"]

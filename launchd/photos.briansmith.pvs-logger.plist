@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template: install.sh replaces __HOME__ and __REPO__. launchd does not expand ~ or $HOME. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>photos.briansmith.pvs-logger</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>__HOME__/.local/bin/uv</string>
+        <string>run</string>
+        <string>--project</string>
+        <string>__REPO__</string>
+        <string>pvs-log</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>__REPO__</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <!-- Restart if it exits for any reason; ThrottleInterval spaces restarts. -->
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>60</integer>
+    <key>StandardOutPath</key>
+    <string>__HOME__/Library/Logs/pvs-logger.log</string>
+    <key>StandardErrorPath</key>
+    <string>__HOME__/Library/Logs/pvs-logger.log</string>
+</dict>
+</plist>

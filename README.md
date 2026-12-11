@@ -16,7 +16,7 @@ Step 2 of [docs/PLAN.md](docs/PLAN.md): log to a local file. Step 1 (single read
 ## Setup
 
 ```sh
-cp .env.example .env    # then fill in PVS_HOST and PVS_SN
+cp .env.example .env    # then fill in PVS_HOST, PVS_SN and PVS_DATA_DIR
 uv sync
 ```
 
@@ -24,6 +24,7 @@ uv sync
 
 ```sh
 uv run pvs-read         # one reading, printed to the terminal
+uv run pvs-log          # poll every 60 s, append to daily CSVs
 ```
 
 ## Docs
@@ -31,3 +32,12 @@ uv run pvs-read         # one reading, printed to the terminal
 - [docs/PLAN.md](docs/PLAN.md) - incremental plan
 - [docs/LOCAL_API.md](docs/LOCAL_API.md) - PVS6 local API notes
 - Official reference: <https://github.com/SunStrong-Management/pypvs/blob/main/doc/LocalAPI.md>
+
+## Data
+
+Daily CSVs under `PVS_DATA_DIR`:
+
+- `system/<date>.csv` - every 60 s: power (kW) and lifetime energy (kWh) for
+  PV, home load and grid. `net_p` is + importing, - exporting.
+- `panels/<date>.csv` - one row per microinverter report (every 5 min,
+  arriving 5-10 min late): power, lifetime kWh, temperature, DC volts and amps.
