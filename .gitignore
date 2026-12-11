@@ -1,0 +1,25 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Logged data (lives on the NAS, not in git)
+data/
+*.csv
+
+# macOS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/

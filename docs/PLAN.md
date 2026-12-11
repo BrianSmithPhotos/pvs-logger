@@ -1,0 +1,56 @@
+# Plan
+
+Each step ends with a check. Do not start the next step until the check passes.
+
+## 0. Reach the PVS (no code)
+
+- Find the PVS6 IP in the router client list; give it a DHCP reservation.
+- Log in and read one variable with curl (see docs/LOCAL_API.md).
+- Check: firmware string `/sys/info/sw_rev` comes back.
+
+## 1. One read from Python
+
+- `uv init`, `uv add pypvs python-dotenv`.
+- Script `pvs-read`: load `.env`, connect, print PV power, site load, net power
+  and lifetime energy counters.
+- Check: numbers are plausible against the SunStrong app at the same moment
+  (around 2 kW peak at midday, near zero at night).
+
+## 2. Log to a local file
+
+- Poll every 60 s; append one row per reading to a daily CSV
+  (`timestamp, pv_p, site_load_p, net_p, pv_en, site_load_en, net_en,
+  grid_import_en, grid_export_en`). The last two are the consumption meter's
+  lifetime `posLtea3phsumKwh` and `negLtea3phsumKwh`, for comparison with PG&E.
+- Store the lifetime kWh counters, not just power, so gaps do not lose energy totals.
+- Per-panel: a second daily CSV with one row per microinverter
+  (`timestamp, serial, p_kw, lte_kwh, temp_c, mppt_v, mppt_a`), written only
+  when that inverter's report time changes. The PVS keeps no history, so this is
+  the only record.
+- Check: run for an hour, confirm no gaps and sensible values, and find the
+  inverter and meter refresh interval.
+
+## 3. Run on the Synology
+
+- Package as a small Docker image; run under Container Manager.
+- Write CSVs to a NAS share; restart automatically.
+- Check: runs overnight and survives a NAS reboot.
+
+## 4. Look at the data (later)
+
+- Decide then: simple charts from the CSVs, or Grafana or Home Assistant.
+- Compare against PG&E interval data to check net import and export.
+
+## Open questions
+
+- Per-panel (microinverter) data: decided, log it (step 2).
+- Retention: keep everything (CSVs are small) or roll up older data?
+
+## Later: network security
+
+The PVS password is the last 5 characters of its serial, which the PVS
+broadcasts over Bluetooth. The real protection is the LAN, so:
+
+- Confirm no router port forwarding or UPnP mapping points at the PVS.
+- Consider an IoT network or VLAN for the PVS, allowing only the logger
+  (Synology) to reach it.
