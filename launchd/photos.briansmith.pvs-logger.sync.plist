@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template: install.sh replaces __HOME__ and __REPO__. Hourly copy to the NAS. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>photos.briansmith.pvs-logger.sync</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>__REPO__/launchd/sync-to-nas.sh</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StartInterval</key>
+    <integer>3600</integer>
+    <key>StandardOutPath</key>
+    <string>__HOME__/Library/Logs/pvs-logger-sync.log</string>
+    <key>StandardErrorPath</key>
+    <string>__HOME__/Library/Logs/pvs-logger-sync.log</string>
+</dict>
+</plist>

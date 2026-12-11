@@ -40,14 +40,37 @@ when the Mac is on, so the Mac is the logger host.
 - LaunchAgent `photos.briansmith.pvs-logger` runs `pvs-log` at login and
   restarts it if it exits. Install with `launchd/install.sh`.
 - Hourly LaunchAgent `photos.briansmith.pvs-logger.sync` copies the folder to
-  the NAS share `Data/pvs-logger` with rsync when it is mounted (copy only,
-  never delete on the NAS); skips quietly when not.
+  the NAS `Data/pvs-logger` with rsync over SSH as NAS user `pvs-rsync`
+  (copy only, never delete on the NAS). Not via the SMB mount: macOS privacy
+  (TCC Network Volumes) blocks launchd jobs from mounted shares.
 - Check: runs overnight, survives a Mac reboot, NAS copy matches.
 
-## 4. Look at the data (later)
+## 4. Weather
 
-- Decide then: simple charts from the CSVs, or Grafana or Home Assistant.
-- Compare against PG&E interval data to check net import and export.
+- Open-Meteo (free, no key): temperature, cloud cover and solar radiation
+  every 15 min into `weather/<date>.csv`, logged by `pvs-log`.
+- Location (rounded to 2 decimals) in `.env` as `WEATHER_LAT`, `WEATHER_LON`.
+- Its archive API can backfill weather for days already logged.
+- Check: a day of weather rows lines up with the PV curve (clouds dip PV).
+
+## 5. Data API on the Mac
+
+- Native apps cannot read the Mac's files, so the Mac serves the CSV data as
+  read-only JSON over HTTP on the LAN (Python, this repo, its own LaunchAgent).
+- Home network only: listen on the LAN, no router port forward.
+- Check: `curl` from the iPad or phone on Wi-Fi returns today's data.
+
+## 6. Native apps
+
+- SwiftUI multiplatform app for Mac and iPad, then a native Android app
+  (Kotlin, Jetpack Compose). Both read the step 5 API.
+- First screen: today's PV, load and grid curve, per-panel curves by roof
+  face, weather alongside. Seasonal views later.
+- Bundle IDs under `photos.briansmith.`.
+
+## 7. Compare with PG&E (later)
+
+- Compare grid import and export counters against PG&E interval data.
 
 ## Open questions
 
