@@ -5,7 +5,7 @@ and logs it to the Synology NAS. No cloud, no subscription.
 
 ## Status
 
-Step 2 of [docs/PLAN.md](docs/PLAN.md): log to a local file. Step 1 (single read) done.
+Step 5 of [docs/PLAN.md](docs/PLAN.md): data API for the apps. Steps 1-4 done.
 
 ## Requirements
 
@@ -25,7 +25,16 @@ uv sync
 ```sh
 uv run pvs-read         # one reading, printed to the terminal
 uv run pvs-log          # poll every 60 s, append to daily CSVs
+uv run pvs-serve        # read-only JSON on port 8080
+./launchd/install.sh    # run logger, server and hourly NAS sync as LaunchAgents
 ```
+
+## API
+
+- `GET /api/latest` - newest system row, each panel's last report, last weather slot
+- `GET /api/day/YYYY-MM-DD` - all rows of one day
+
+Both include `faces`, the panel serial to roof face map.
 
 ## Docs
 
@@ -45,3 +54,4 @@ Daily CSVs under `PVS_DATA_DIR`:
   (CC BY 4.0): temperature, solar radiation (W/m², mean of the preceding
   15 min), precipitation, sunshine seconds and cloud cover. Model estimates
   for the location's ~1 km grid cell, not station readings.
+- `panel_faces.csv` - `serial,face` (North, South, West). Not in git.

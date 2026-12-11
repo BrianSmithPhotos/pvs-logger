@@ -5,7 +5,7 @@ set -eu
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 DOMAIN="gui/$(id -u)"
 
-for LABEL in photos.briansmith.pvs-logger photos.briansmith.pvs-logger.sync; do
+for LABEL in photos.briansmith.pvs-logger photos.briansmith.pvs-logger.sync photos.briansmith.pvs-logger.serve; do
     DEST="$HOME/Library/LaunchAgents/$LABEL.plist"
     sed -e "s|__HOME__|$HOME|g" -e "s|__REPO__|$REPO|g" "$REPO/launchd/$LABEL.plist" > "$DEST"
     plutil -lint "$DEST"

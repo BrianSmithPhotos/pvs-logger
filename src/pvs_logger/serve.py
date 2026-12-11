@@ -1,0 +1,90 @@
+"""Serve the logged CSVs as read-only JSON on the home LAN.
+
+GET /api/latest           newest system row, panel reports and weather slot
+GET /api/day/YYYY-MM-DD   all rows of one day, plus the panel face map
+
+The standard library server is enough: a few clients, small files, no writes.
+"""
+
+import csv
+import json
+import logging
+import os
+import re
+from functools import partial
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+PORT = 8080
+KINDS = ("system", "panels", "weather")
+TEXT_COLUMNS = {"timestamp", "serial", "face"}
+DAY_PATH = re.compile(r"^/api/day/(\d{4}-\d{2}-\d{2})$")  # the date is also the file name, so it must be strict
+
+
+def read_csv(path: Path) -> list[dict]:
+    """Rows with numbers as floats, empty cells as None."""
+    if not path.exists():
+        return []
+    rows = csv.DictReader(path.read_text().splitlines())
+    return [{k: v if k in TEXT_COLUMNS else (float(v) if v else None) for k, v in r.items()} for r in rows]
+
+
+def face_map(data_dir: Path) -> dict[str, str]:
+    return {r["serial"]: r["face"] for r in read_csv(data_dir / "panel_faces.csv")}
+
+
+def day(data_dir: Path, date: str) -> dict:
+    return {"date": date, "faces": face_map(data_dir)} | {k: read_csv(data_dir / k / f"{date}.csv") for k in KINDS}
+
+
+def newest_rows(folder: Path) -> list[dict]:
+    files = sorted(folder.glob("*.csv"))
+    return read_csv(files[-1]) if files else []
+
+
+def latest(data_dir: Path) -> dict:
+    """Last system row, each panel's last report, last weather slot."""
+    system, weather = newest_rows(data_dir / "system"), newest_rows(data_dir / "weather")
+    panels = {r["serial"]: r for r in newest_rows(data_dir / "panels")}  # later rows overwrite earlier
+    return {
+        "system": system[-1] if system else None,
+        "panels": list(panels.values()),
+        "weather": weather[-1] if weather else None,
+        "faces": face_map(data_dir),
+    }
+
+
+class Handler(BaseHTTPRequestHandler):
+    def __init__(self, data_dir: Path, *args, **kwargs):
+        self.data_dir = data_dir
+        super().__init__(*args, **kwargs)
+
+    def do_GET(self) -> None:
+        if self.path == "/api/latest":
+            self.send_json(latest(self.data_dir))
+        elif m := DAY_PATH.match(self.path):
+            self.send_json(day(self.data_dir, m[1]))
+        else:
+            self.send_error(404)
+
+    def send_json(self, body: dict) -> None:
+        data = json.dumps(body).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, format: str, *args) -> None:
+        logging.info("%s %s", self.client_address[0], format % args)
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    load_dotenv()
+    data_dir = Path(os.environ.get("PVS_DATA_DIR", "data")).expanduser()
+    server = ThreadingHTTPServer(("", PORT), partial(Handler, data_dir))
+    logging.info("serving %s on port %d", data_dir, PORT)
+    server.serve_forever()
