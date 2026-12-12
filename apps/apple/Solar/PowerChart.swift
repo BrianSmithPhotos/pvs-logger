@@ -1,0 +1,65 @@
+import Charts
+import SwiftUI
+
+/// Power now (kW, left axis) with energy so far today (kWh, right axis) behind it.
+///
+/// Swift Charts has one y scale, so the kWh lines are multiplied by `scale`
+/// to fill the same height as the kW data, and the right axis labels divide
+/// it back out. Solar is a pale area under the home-use line so usage peaks
+/// stay visible where generation covers them.
+struct PowerChart: View {
+    let rows: [SystemRow]
+
+    var body: some View {
+        let scale = kwhScale
+        Chart(rows, id: \.timestamp) { row in
+            AreaMark(x: .value("Time", row.timestamp), y: .value("kW", row.pvP))
+                .foregroundStyle(by: .value("Series", "Solar kW"))
+                .opacity(0.35)
+            LineMark(x: .value("Time", row.timestamp), y: .value("kW", row.siteLoadP))
+                .foregroundStyle(by: .value("Series", "Home kW"))
+            LineMark(x: .value("Time", row.timestamp), y: .value("kW", soFar(row, \.pvEn) * scale))
+                .foregroundStyle(by: .value("Series", "Solar kWh"))
+                .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
+            LineMark(x: .value("Time", row.timestamp), y: .value("kW", soFar(row, \.siteLoadEn) * scale))
+                .foregroundStyle(by: .value("Series", "Home kWh"))
+                .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
+        }
+        .chartForegroundStyleScale([
+            "Solar kW": Color.orange, "Home kW": Color.blue,
+            "Solar kWh": Color.orange.opacity(0.7), "Home kWh": Color.blue.opacity(0.7),
+        ])
+        .chartYAxis {
+            AxisMarks(position: .leading) { value in
+                AxisGridLine()
+                AxisValueLabel { Text("\(value.as(Double.self) ?? 0, format: .number) kW") }
+            }
+            AxisMarks(position: .trailing, values: kwhTicks.map { $0 * scale }) { value in
+                AxisTick()
+                AxisValueLabel { Text("\((value.as(Double.self) ?? 0) / scale, format: .number) kWh") }
+            }
+        }
+        .frame(height: 260)
+    }
+
+    private func soFar(_ row: SystemRow, _ counter: KeyPath<SystemRow, Double>) -> Double {
+        row[keyPath: counter] - (rows.first?[keyPath: counter] ?? 0)
+    }
+
+    private var maxKwh: Double {
+        guard let last = rows.last else { return 0 }
+        return max(soFar(last, \.pvEn), soFar(last, \.siteLoadEn))
+    }
+
+    /// kW per kWh, so the largest kWh total reaches the highest kW peak.
+    private var kwhScale: Double {
+        let maxKw = rows.map { max($0.pvP, $0.siteLoadP) }.max() ?? 0
+        return maxKwh > 0 ? maxKw / maxKwh : 1
+    }
+
+    /// Round-number kWh ticks for the right axis.
+    private var kwhTicks: [Double] {
+        let step: Double = maxKwh > 20 ? 5 : maxKwh > 8 ? 2 : maxKwh > 3 ? 1 : 0.5
+        return Array(stride(from: 0, through: maxKwh, by: step))
+    }
+}

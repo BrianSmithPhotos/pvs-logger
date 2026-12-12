@@ -46,22 +46,3 @@ struct NowTiles: View {
         .background(.quaternary, in: .rect(cornerRadius: 12))
     }
 }
-
-struct PowerChart: View {
-    let rows: [SystemRow]
-
-    var body: some View {
-        // Solar as a pale area underneath, home use as a line on top,
-        // so usage peaks stay visible where generation covers them.
-        Chart(rows, id: \.timestamp) { row in
-            AreaMark(x: .value("Time", row.timestamp), y: .value("kW", row.pvP))
-                .foregroundStyle(by: .value("Series", "Solar"))
-                .opacity(0.35)
-            LineMark(x: .value("Time", row.timestamp), y: .value("kW", row.siteLoadP))
-                .foregroundStyle(by: .value("Series", "Home"))
-        }
-        .chartForegroundStyleScale(["Solar": Color.orange, "Home": Color.blue])
-        .chartYAxisLabel("kW")
-        .frame(height: 220)
-    }
-}
