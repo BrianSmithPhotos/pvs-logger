@@ -1,12 +1,13 @@
 """Serve the logged CSVs as read-only JSON on the home LAN.
 
 GET /api/latest           newest system row, panel reports and weather slot
-GET /api/day/YYYY-MM-DD   all rows of one day, plus the panel face map
+GET /api/day/YYYY-MM-DD   all rows of one day, the panel face map and sun times/path
 
 The standard library server is enough: a few clients, small files, no writes.
 """
 
 import csv
+import datetime
 import json
 import logging
 import os
@@ -17,10 +18,12 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from pvs_logger.sun import day_sun
+
 PORT = 8080
 KINDS = ("system", "panels", "weather")
 TEXT_COLUMNS = {"timestamp", "serial", "face"}
-DAY_PATH = re.compile(r"^/api/day/(\d{4}-\d{2}-\d{2})$")  # the date is also the file name, so it must be strict
+DAY_PATH = re.compile(r"^/api/day/(.+)$")
 
 
 def read_csv(path: Path) -> list[dict]:
@@ -35,8 +38,18 @@ def face_map(data_dir: Path) -> dict[str, str]:
     return {r["serial"]: r["face"] for r in read_csv(data_dir / "panel_faces.csv")}
 
 
-def day(data_dir: Path, date: str) -> dict:
-    return {"date": date, "faces": face_map(data_dir)} | {k: read_csv(data_dir / k / f"{date}.csv") for k in KINDS}
+def parse_day(text: str) -> datetime.date | None:
+    """A real YYYY-MM-DD date, or None. The date becomes a file name, so it must be strict."""
+    try:
+        d = datetime.date.fromisoformat(text)
+    except ValueError:
+        return None
+    return d if d.isoformat() == text else None  # rejects other ISO forms such as 20261211
+
+
+def day(data_dir: Path, d: datetime.date) -> dict:
+    rows = {k: read_csv(data_dir / k / f"{d}.csv") for k in KINDS}
+    return {"date": str(d), "faces": face_map(data_dir), "sun": day_sun(d)} | rows
 
 
 def newest_rows(folder: Path) -> list[dict]:
@@ -64,8 +77,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path == "/api/latest":
             self.send_json(latest(self.data_dir))
-        elif m := DAY_PATH.match(self.path):
-            self.send_json(day(self.data_dir, m[1]))
+        elif (m := DAY_PATH.match(self.path)) and (d := parse_day(m[1])):
+            self.send_json(day(self.data_dir, d))
         else:
             self.send_error(404)
 

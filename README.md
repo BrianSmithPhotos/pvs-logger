@@ -32,7 +32,8 @@ uv run pvs-serve        # read-only JSON on port 8080
 ## API
 
 - `GET /api/latest` - newest system row, each panel's last report, last weather slot
-- `GET /api/day/YYYY-MM-DD` - all rows of one day
+- `GET /api/day/YYYY-MM-DD` - all rows of one day, plus `sun`: sunrise, noon,
+  sunset, noon elevation and the 15-min sun path (elevation, azimuth), from `astral`
 
 Both include `faces`, the panel serial to roof face map.
 
