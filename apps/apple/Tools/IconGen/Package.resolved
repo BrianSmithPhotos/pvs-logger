@@ -1,0 +1,15 @@
+{
+  "originHash" : "1872cfbb9170a2688dd9d3989c0504d427e2c7ddcbce089022f67433dd7359dc",
+  "pins" : [
+    {
+      "identity" : "iconforge",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/BrianSmithPhotos/IconForge.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "6acb99bf6e143c4fe3fbcdfb307c4cabf271711b"
+      }
+    }
+  ],
+  "version" : 3
+}
