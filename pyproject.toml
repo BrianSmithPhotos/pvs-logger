@@ -18,6 +18,7 @@ dependencies = [
 pvs-read = "pvs_logger.read:main"
 pvs-log = "pvs_logger.log:main"
 pvs-serve = "pvs_logger.serve:main"
+pvs-pge = "pvs_logger.pge:main"
 
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14.0"]

@@ -12,6 +12,7 @@ Step 5 of [docs/PLAN.md](docs/PLAN.md): data API for the apps. Steps 1-4 done.
 - PVS6 firmware build 61840 or later (this system: 61846)
 - PVS6 reachable on the LAN
 - Python via `uv`
+- `pdftotext` for PG&E bills: `brew install poppler`
 
 ## Setup
 
@@ -26,6 +27,7 @@ uv sync
 uv run pvs-read         # one reading, printed to the terminal
 uv run pvs-log          # poll every 60 s, append to daily CSVs
 uv run pvs-serve        # read-only JSON on port 8080
+uv run pvs-pge          # PG&E statement PDFs in PGE_DIR to CSV
 ./launchd/install.sh    # run logger, server and hourly NAS sync as LaunchAgents
 ```
 
@@ -56,3 +58,10 @@ Daily CSVs under `PVS_DATA_DIR`:
   15 min), precipitation, sunshine seconds and cloud cover. Model estimates
   for the location's ~1 km grid cell, not station readings.
 - `panel_faces.csv` - `serial,face` (North, South, West). Not in git.
+
+In `PGE_DIR`, from the PG&E statement PDFs (statements from Dec 2025 on;
+older ones have no extractable text):
+
+- `bills.csv` - per bill: period, grid import, export and net kWh, net peak
+  and off-peak kWh, monthly NEM charge.
+- `daily.csv` - net peak and off-peak kWh per day, from the usage chart.
