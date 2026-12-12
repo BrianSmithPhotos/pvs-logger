@@ -15,6 +15,7 @@ class LiveApiTest {
         val day = Api.day(File(dir, "day.json").readText())
         assertTrue(latest.system != null)
         assertTrue(day.system.size > 100)
+        assertTrue(day.panelCounts == mapOf("South" to 3, "West" to 3, "North" to 4))
         assertTrue(day.faceCurves.map { it.face }.toSet() == setOf("North", "South", "West"))
         println("live: ${day.system.size} system rows, ${day.panels.size} panel reports, " +
             "solar today %.2f kWh, faces at 13:45: %s".format(day.total { it.pvEn },

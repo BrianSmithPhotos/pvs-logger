@@ -60,6 +60,10 @@ class ApiTest {
         assertEquals(12.0, byFace.getValue("North"), 1e-9)
     }
 
+    @Test fun panelCountsPerFace() {
+        assertEquals(mapOf("South" to 2, "North" to 1), day.panelCounts)
+    }
+
     @Test fun nullWeatherReadingStaysNull() {
         val w = day.weather.single()
         assertNull(w.cloudPct)

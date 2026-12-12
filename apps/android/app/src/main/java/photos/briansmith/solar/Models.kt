@@ -66,6 +66,10 @@ data class Day(
         return counter(system.last()) - counter(first)
     }
 
+    /** Panels on each roof face, e.g. South 3, North 4, for the chart legend. */
+    val panelCounts: Map<String, Int>
+        get() = faces.values.groupingBy { it }.eachCount()
+
     /**
      * Average watts per panel for each roof face at each report time.
      * Faces have different panel counts (North 4, others 3), so averages compare fairly.

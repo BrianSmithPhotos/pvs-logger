@@ -77,13 +77,16 @@ fun PowerChart(rows: List<SystemRow>) {
 
 /** Average watts per panel for each roof face across the day. */
 @Composable
-fun FaceChart(points: List<FacePoint>) {
+fun FaceChart(points: List<FacePoint>, panelCounts: Map<String, Int>) {
     if (points.size < 2) return
     val text = rememberTextMeasurer()
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val byFace = points.groupBy { it.face }
     ChartCard("Panels by roof face (W per panel)") {
-        Legend(byFace.keys.sorted().map { Key(it, FaceColors[it] ?: ink, Mark.Line) })
+        // Same order as the Apple app: South, West, North, then any unmapped face.
+        val order = FaceColors.keys.toList()
+        Legend(byFace.keys.sortedBy { order.indexOf(it).takeIf { i -> i >= 0 } ?: order.size }
+            .map { Key("$it (${panelCounts[it] ?: 0})", FaceColors[it] ?: ink, Mark.Line) })
         Canvas(Modifier.fillMaxWidth().height(200.dp)) {
             val maxW = points.maxOf { it.watts }
             val plot = Plot(plotArea(right = 12.dp.toPx()), points.first().timestamp, points.last().timestamp, ChartMath.top(maxW))

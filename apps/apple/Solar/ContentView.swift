@@ -27,7 +27,7 @@ struct ContentView: View {
                 if let day = model.today {
                     TodayTotals(day: day)
                     PowerChart(rows: day.system)
-                    FaceChart(points: day.faceCurves)
+                    FaceChart(points: day.faceCurves, panelCounts: day.panelCounts)
                     WeatherPanel(weather: model.latest?.weather, sun: day.sun)
                 }
             }

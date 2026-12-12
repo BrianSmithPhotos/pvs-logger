@@ -68,6 +68,11 @@ struct Day: Decodable {
 
     /// Average watts per panel for each roof face at each report time.
     /// Faces have different panel counts (North 4, others 3), so averages compare fairly.
+    /// Panels on each roof face, e.g. South 3, North 4, for the chart legend.
+    var panelCounts: [String: Int] {
+        Dictionary(grouping: faces.values, by: { $0 }).mapValues(\.count)
+    }
+
     var faceCurves: [FacePoint] {
         let groups = Dictionary(grouping: panels) { FaceKey(face: faces[$0.serial] ?? "Unknown", timestamp: $0.timestamp) }
         return groups.map { key, rows in
