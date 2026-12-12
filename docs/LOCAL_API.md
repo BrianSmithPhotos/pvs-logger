@@ -58,3 +58,20 @@ Units and sign conventions still need confirming against live readings (Plan ste
 ## Polling
 
 No hard limit. Do not query more often than every few seconds.
+
+## Known quirk: solar reads about 33 W at night
+
+The production meter reads above zero when nothing is generating. Measured
+overnight 2026-12-11 to 12, 17:30 to 06:29, one reading a minute:
+
+- `pv_p` min 0.026, max 0.038, mean 0.033 kW, steady all night.
+- `pv_en` rose 0.42 kWh in 13 h (about 0.03 kWh an hour).
+- Inverters sent no reports from 17:00 to 07:05, so true output was zero.
+
+So solar is overstated by roughly 0.45 kWh a day in winter. Home load is
+derived as solar plus grid, so it is overstated by the same amount. Grid
+import and export come from the separate grid meter and are unaffected.
+
+The logger keeps the raw values. Analysis can take solar as zero while no
+inverter reports. A steady offset like this may also be worth reporting to
+SunStrong for a meter check.
