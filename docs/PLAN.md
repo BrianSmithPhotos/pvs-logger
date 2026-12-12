@@ -67,6 +67,10 @@ when the Mac is on, so the Mac is the logger host.
 - First screen: today's PV, load and grid curve, per-panel curves by roof
   face, weather alongside. Seasonal views later.
 - Bundle IDs under `photos.briansmith.`.
+- Later, once there is more data, in both apps:
+  - Pick a date: show any past day, not only today (`/api/day/<date>` already serves it).
+  - Monthly dashboard: daily solar, home and grid kWh across a month. Needs a
+    month summary endpoint so the apps do not fetch 30 full days.
 
 ## 7. Compare with PG&E (later)
 
