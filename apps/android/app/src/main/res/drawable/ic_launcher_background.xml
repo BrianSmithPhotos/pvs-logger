@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- The IconForge teal, sampled from the Apple icon: light at the top, deep at the foot. -->
+    <path android:pathData="M0,0H108V108H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="0" android:endX="54" android:endY="108"
+                android:startColor="#FF5FD5C8" android:centerColor="#FF37A0A4" android:endColor="#FF0A627A"/>
+        </aapt:attr>
+    </path>
+</vector>

@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- The Apple icon's sun over a panel (apps/apple/Tools/IconGen, Marks.swift), scaled so the
+         furthest corner sits inside the launcher's 66 dp circle. White at part strength lets the
+         teal tint it; seams and the sun's gap use the tile's deep teal. -->
+    <path android:fillColor="#D6FFFFFF" android:pathData="M29.25,74.79L72.81,74.79L66.21,51.03L35.85,51.03Z"/>
+    <path android:strokeColor="#FF0A627A" android:strokeWidth="1.45"
+        android:pathData="M43.77,74.79L45.97,51.03M58.29,74.79L56.09,51.03M32.55,62.91L69.51,62.91"/>
+    <!-- A gap between sun and panel, clipped to the panel so no dark ring shows against the sky. -->
+    <group>
+        <clip-path android:pathData="M29.25,74.79L72.81,74.79L66.21,51.03L35.85,51.03Z"/>
+        <path android:fillColor="#FF0A627A"
+            android:pathData="M53.67,45.75A12.54,12.54 0 1 1 78.75,45.75A12.54,12.54 0 1 1 53.67,45.75Z"/>
+    </group>
+    <!-- Opaque backing so the seams do not show through the slightly translucent sun. -->
+    <path android:fillColor="#FF0A627A"
+        android:pathData="M55.32,45.75A10.89,10.89 0 1 1 77.1,45.75A10.89,10.89 0 1 1 55.32,45.75Z"/>
+    <path android:fillColor="#F2FFFFFF"
+        android:pathData="M55.32,45.75A10.89,10.89 0 1 1 77.1,45.75A10.89,10.89 0 1 1 55.32,45.75Z"/>
+</vector>

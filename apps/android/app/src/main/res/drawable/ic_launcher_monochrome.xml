@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Themed icons tint by alpha only, so dark seams would print as solid tint:
+         here the panel is half strength and the sun full. -->
+    <path android:fillColor="#80FFFFFF" android:pathData="M29.25,74.79L72.81,74.79L66.21,51.03L35.85,51.03Z"/>
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M55.32,45.75A10.89,10.89 0 1 1 77.1,45.75A10.89,10.89 0 1 1 55.32,45.75Z"/>
+</vector>
