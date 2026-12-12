@@ -4,7 +4,12 @@ import Observation
 /// Fetches from the Mac's pvs-serve and keeps the latest results for the views.
 @MainActor @Observable
 final class SolarModel {
-    static let server = URL(string: "http://solar.home:8080/api/")!
+    /// The Mac running pvs-serve. Starts as SOLAR_HOST from Local.xcconfig and is
+    /// editable in the app, because Bonjour can rename the Mac on a name clash.
+    var host = UserDefaults.standard.string(forKey: "host")
+        ?? Bundle.main.object(forInfoDictionaryKey: "SolarHost") as? String ?? "" {
+        didSet { UserDefaults.standard.set(host, forKey: "host") }
+    }
 
     var latest: Latest?
     var today: Day?
@@ -39,7 +44,8 @@ final class SolarModel {
     }
 
     private func fetch<T: Decodable>(_ path: String) async throws -> T {
-        let (data, _) = try await URLSession.shared.data(from: Self.server.appending(path: path))
+        guard let server = URL(string: "http://\(host):8080/api/") else { throw URLError(.badURL) }
+        let (data, _) = try await URLSession.shared.data(from: server.appending(path: path))
         return try decoder.decode(T.self, from: data)
     }
 }

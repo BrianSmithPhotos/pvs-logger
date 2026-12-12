@@ -2,7 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- The data server is plain HTTP on the home LAN; allow just that host. -->
+    <!-- Default server host, from SOLAR_HOST in the gitignored Local.xcconfig. -->
+    <key>SolarHost</key>
+    <string>$(SOLAR_HOST)</string>
+    <!-- The data server is plain HTTP on the home LAN. NSAllowsLocalNetworking
+         covers .local names; solar.home needs its own exception. -->
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsLocalNetworking</key>

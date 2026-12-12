@@ -3,3 +3,7 @@
 //   security find-certificate -c "Apple Development: YOUR NAME (XXXXXXXXXX)" -p \
 //     | openssl x509 -noout -subject | tr ',' '\n' | grep OU
 DEVELOPMENT_TEAM =
+
+// The Mac running pvs-serve: its Bonjour name from System Settings > General >
+// Sharing > Local hostname. Editable later in the app.
+SOLAR_HOST = Your-Mac.local

@@ -3,12 +3,23 @@ import SwiftUI
 
 struct ContentView: View {
     let model: SolarModel
+    @State private var editingServer = false
 
     var body: some View {
+        NavigationStack {
+            dashboard
+                .toolbar {
+                    Button("Server", systemImage: "server.rack") { editingServer = true }
+                }
+                .sheet(isPresented: $editingServer) { ServerSheet(model: model) }
+        }
+    }
+
+    private var dashboard: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 if let error = model.error {
-                    Text(error).foregroundStyle(.red)
+                    Text("\(model.host): \(error)").foregroundStyle(.red)
                 }
                 if let system = model.latest?.system {
                     NowTiles(system: system)
