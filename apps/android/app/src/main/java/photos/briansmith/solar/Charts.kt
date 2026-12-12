@@ -1,9 +1,7 @@
 package photos.briansmith.solar
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -49,7 +47,10 @@ fun PowerChart(rows: List<SystemRow>) {
     val text = rememberTextMeasurer()
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     ChartCard("Power and energy today") {
-        Legend(listOf("Solar kW" to SolarColor, "Home kW" to HomeColor, "Solar kWh" to SolarColor, "Home kWh" to HomeColor))
+        Legend(listOf(
+            Key("Solar kW", SolarColor, Mark.Area), Key("Home kW", HomeColor, Mark.Line),
+            Key("Solar kWh", SolarColor, Mark.Dashed), Key("Home kWh", HomeColor, Mark.Dashed),
+        ))
         Canvas(Modifier.fillMaxWidth().height(260.dp)) {
             val maxKw = rows.maxOf { max(it.pvP, it.siteLoadP) }
             val plot = Plot(plotArea(right = 52.dp.toPx()), rows.first().timestamp, rows.last().timestamp, ChartMath.top(maxKw))
@@ -82,7 +83,7 @@ fun FaceChart(points: List<FacePoint>) {
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val byFace = points.groupBy { it.face }
     ChartCard("Panels by roof face (W per panel)") {
-        Legend(byFace.keys.sorted().map { it to (FaceColors[it] ?: ink) })
+        Legend(byFace.keys.sorted().map { Key(it, FaceColors[it] ?: ink, Mark.Line) })
         Canvas(Modifier.fillMaxWidth().height(200.dp)) {
             val maxW = points.maxOf { it.watts }
             val plot = Plot(plotArea(right = 12.dp.toPx()), points.first().timestamp, points.last().timestamp, ChartMath.top(maxW))
@@ -148,13 +149,25 @@ private fun ChartCard(title: String, content: @Composable () -> Unit) {
     }
 }
 
+private enum class Mark { Area, Line, Dashed }
+
+private data class Key(val name: String, val color: Color, val mark: Mark)
+
+/** Each key draws a sample of its mark, so dashed kWh lines read differently from solid kW. */
 @Composable
-private fun Legend(items: List<Pair<String, Color>>) {
+private fun Legend(keys: List<Key>) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        items.forEach { (name, color) ->
+        keys.forEach { key ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.size(10.dp).background(color))
-                Text(name, style = MaterialTheme.typography.labelSmall)
+                Canvas(Modifier.size(width = 20.dp, height = 10.dp)) {
+                    val mid = Offset(0f, size.height / 2)
+                    when (key.mark) {
+                        Mark.Area -> drawRect(key.color.copy(alpha = 0.35f))
+                        Mark.Line -> line(listOf(mid, mid.copy(x = size.width)), key.color)
+                        Mark.Dashed -> line(listOf(mid, mid.copy(x = size.width)), key.color.copy(alpha = 0.7f), dashed = true)
+                    }
+                }
+                Text(key.name, style = MaterialTheme.typography.labelSmall)
             }
         }
     }

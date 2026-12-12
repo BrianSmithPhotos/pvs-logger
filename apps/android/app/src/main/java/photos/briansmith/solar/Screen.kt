@@ -115,7 +115,7 @@ private fun WeatherPanel(weather: WeatherRow?, sun: Sun) {
     Panel {
         Text("Weather and sun", style = MaterialTheme.typography.titleMedium)
         weather?.let { w ->
-            Line("Temperature", w.tempC?.let { "%.1f °C".format(it) })
+            Line("Temperature", w.tempC?.let(::celsiusAndFahrenheit))
             Line("Cloud", w.cloudPct?.let { "${it.toInt()} %" })
             Line("Solar radiation", w.ghiWm2?.let { "${it.toInt()} W/m²" })
             Line("Rain", w.precipMm?.let { "%.1f mm".format(it) })
@@ -129,6 +129,9 @@ private fun WeatherPanel(weather: WeatherRow?, sun: Sun) {
         Caption("Weather data by Open-Meteo.com (CC BY 4.0)")
     }
 }
+
+/** "14.2 °C / 58 °F": Celsius as measured, Fahrenheit rounded. */
+internal fun celsiusAndFahrenheit(c: Double): String = "%.1f °C / %d °F".format(c, Math.round(c * 9 / 5 + 32))
 
 @Composable
 private fun RowScope.Tile(title: String, value: String) {

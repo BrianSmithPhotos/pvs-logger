@@ -29,6 +29,14 @@ struct PowerChart: View {
             "Solar kW": Color.orange, "Home kW": Color.blue,
             "Solar kWh": Color.orange.opacity(0.7), "Home kWh": Color.blue.opacity(0.7),
         ])
+        .chartLegend(position: .top, alignment: .leading) {
+            ChartLegend(keys: [
+                .init(name: "Solar kW", color: .orange, mark: .area),
+                .init(name: "Home kW", color: .blue, mark: .line),
+                .init(name: "Solar kWh", color: .orange, mark: .dashed),
+                .init(name: "Home kWh", color: .blue, mark: .dashed),
+            ])
+        }
         .chartYAxis {
             AxisMarks(position: .leading) { value in
                 AxisGridLine()
