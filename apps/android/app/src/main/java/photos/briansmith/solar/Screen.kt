@@ -44,6 +44,8 @@ fun SolarScreen(model: SolarModel, padding: PaddingValues, onHostSaved: () -> Un
         model.latest?.system?.let { NowTiles(it) }
         model.today?.let { day ->
             TodayTotals(day)
+            PowerChart(day.system)
+            FaceChart(day.faceCurves)
             WeatherPanel(model.latest?.weather, day.sun)
         }
     }

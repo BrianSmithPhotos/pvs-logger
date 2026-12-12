@@ -6,7 +6,7 @@ import org.junit.Test
 import java.time.Instant
 
 /** A hand-made day in the pvs-serve format. Serials are made up: real ones stay off GitHub. */
-private const val DAY = """
+internal const val FIXTURE_DAY = """
 {
   "date": "2026-12-11",
   "faces": {"S1": "South", "S2": "South", "N1": "North"},
@@ -37,7 +37,7 @@ private const val DAY = """
 """
 
 class ApiTest {
-    private val day = Api.day(DAY)
+    private val day = Api.day(FIXTURE_DAY)
     private val noon = Instant.parse("2026-12-11T20:00:00Z")
 
     @Test fun parsesOffsetTimestampsToInstants() {

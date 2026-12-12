@@ -1,0 +1,41 @@
+package photos.briansmith.solar
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
+
+class ChartMathTest {
+    private val pacific = ZoneId.of("America/Los_Angeles")
+
+    @Test fun stepsAreOneTwoFive() {
+        assertEquals(1.0, ChartMath.step(3.2), 1e-12)     // 0.64 per tick -> 1
+        assertEquals(0.5, ChartMath.step(2.5), 1e-12)     // exactly 0.5 per tick
+        assertEquals(50.0, ChartMath.step(240.0), 1e-12)  // 48 per tick -> 50
+        assertEquals(0.01, ChartMath.step(0.031), 1e-12)
+    }
+
+    @Test fun ticksRunToRoundedTopWithoutDrift() {
+        assertEquals(listOf(0.0, 1.0, 2.0, 3.0, 4.0), ChartMath.ticks(3.2))
+        assertEquals("0.3", ChartMath.label(ChartMath.ticks(0.45)[3], 0.1))
+    }
+
+    @Test fun topIsNeverZero() {
+        assertEquals(1.0, ChartMath.top(0.0), 1e-12)
+    }
+
+    @Test fun kwhScaleMatchesPeakKwToLargestTotal() {
+        val day = Api.day(FIXTURE_DAY)
+        // Peak 2.5 kW (home at 13:00); both totals 1.75 kWh.
+        assertEquals(2.5 / 1.75, ChartMath.kwhScale(day.system), 1e-12)
+    }
+
+    @Test fun hourTicksAreLocalSixHourMarks() {
+        val ticks = ChartMath.hourTicks(
+            Instant.parse("2026-12-11T08:00:05Z"),   // 00:00:05 local
+            Instant.parse("2026-12-11T22:30:00Z"),   // 14:30 local
+            pacific,
+        ).map { it.atZone(pacific).hour }
+        assertEquals(listOf(6, 12), ticks)
+    }
+}
