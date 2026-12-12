@@ -8,6 +8,10 @@ struct SystemRow: Decodable {
     let pvP: Double         // solar power, kW
     let siteLoadP: Double   // home use, kW
     let netP: Double        // grid, kW: + importing, - exporting
+    let pvEn: Double        // lifetime counters, kWh
+    let siteLoadEn: Double
+    let gridImportEn: Double
+    let gridExportEn: Double
 }
 
 struct PanelRow: Decodable {
@@ -54,5 +58,33 @@ struct Day: Decodable {
     let system: [SystemRow]
     let panels: [PanelRow]
     let weather: [WeatherRow]
-    let faces: [String: String]
+    let faces: [String: String]     // panel serial -> roof face
+
+    /// Energy (kWh) since the first row of the day, from the lifetime counters.
+    func total(_ counter: KeyPath<SystemRow, Double>) -> Double {
+        guard let first = system.first, let last = system.last else { return 0 }
+        return last[keyPath: counter] - first[keyPath: counter]
+    }
+
+    /// Average watts per panel for each roof face at each report time.
+    /// Faces have different panel counts (North 4, others 3), so averages compare fairly.
+    var faceCurves: [FacePoint] {
+        let groups = Dictionary(grouping: panels) { FaceKey(face: faces[$0.serial] ?? "Unknown", timestamp: $0.timestamp) }
+        return groups.map { key, rows in
+            FacePoint(face: key.face, timestamp: key.timestamp, watts: rows.map(\.pKw).reduce(0, +) * 1000 / Double(rows.count))
+        }
+        .sorted { $0.timestamp < $1.timestamp }
+    }
+}
+
+struct FaceKey: Hashable {
+    let face: String
+    let timestamp: Date
+}
+
+struct FacePoint: Identifiable {
+    let face: String
+    let timestamp: Date
+    let watts: Double
+    var id: FaceKey { FaceKey(face: face, timestamp: timestamp) }  // faces share timestamps
 }

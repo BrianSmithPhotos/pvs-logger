@@ -14,7 +14,9 @@ struct ContentView: View {
                     NowTiles(system: system)
                 }
                 if let day = model.today {
+                    TodayTotals(day: day)
                     PowerChart(rows: day.system)
+                    FaceChart(points: day.faceCurves)
                     WeatherPanel(weather: model.latest?.weather, sun: day.sun)
                 }
             }
@@ -49,12 +51,16 @@ struct PowerChart: View {
     let rows: [SystemRow]
 
     var body: some View {
+        // Solar as a pale area underneath, home use as a line on top,
+        // so usage peaks stay visible where generation covers them.
         Chart(rows, id: \.timestamp) { row in
-            LineMark(x: .value("Time", row.timestamp), y: .value("kW", row.pvP), series: .value("Series", "Solar"))
+            AreaMark(x: .value("Time", row.timestamp), y: .value("kW", row.pvP))
                 .foregroundStyle(by: .value("Series", "Solar"))
-            LineMark(x: .value("Time", row.timestamp), y: .value("kW", row.siteLoadP), series: .value("Series", "Home"))
+                .opacity(0.35)
+            LineMark(x: .value("Time", row.timestamp), y: .value("kW", row.siteLoadP))
                 .foregroundStyle(by: .value("Series", "Home"))
         }
+        .chartForegroundStyleScale(["Solar": Color.orange, "Home": Color.blue])
         .chartYAxisLabel("kW")
         .frame(height: 220)
     }

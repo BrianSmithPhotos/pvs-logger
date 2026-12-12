@@ -47,8 +47,14 @@ def parse_day(text: str) -> datetime.date | None:
     return d if d.isoformat() == text else None  # rejects other ISO forms such as 20261211
 
 
+def unique_reports(rows: list[dict]) -> list[dict]:
+    """One row per (timestamp, serial); restarts before the fix wrote some reports twice."""
+    return list({(r["timestamp"], r["serial"]): r for r in rows}.values())
+
+
 def day(data_dir: Path, d: datetime.date) -> dict:
     rows = {k: read_csv(data_dir / k / f"{d}.csv") for k in KINDS}
+    rows["panels"] = unique_reports(rows["panels"])
     return {"date": str(d), "faces": face_map(data_dir), "sun": day_sun(d)} | rows
 
 
