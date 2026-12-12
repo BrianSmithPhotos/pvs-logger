@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pvs-serve is plain HTTP on the home LAN. The only server this app talks to
+     is the user's own Mac, by .local name or by IP, and IP addresses cannot be
+     listed as a range here, so cleartext is allowed for the app as a whole. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

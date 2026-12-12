@@ -1,0 +1,124 @@
+package photos.briansmith.solar
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+import java.time.OffsetDateTime
+
+// Mirrors the pvs-serve JSON and the Apple app's Models.swift. Timestamps
+// arrive as local time with an offset, e.g. 2026-12-11T13:32:37-08:00.
+
+data class SystemRow(
+    val timestamp: Instant,
+    val pvP: Double,          // solar power, kW
+    val siteLoadP: Double,    // home use, kW
+    val netP: Double,         // grid, kW: + importing, - exporting
+    val pvEn: Double,         // lifetime counters, kWh
+    val siteLoadEn: Double,
+    val gridImportEn: Double,
+    val gridExportEn: Double,
+)
+
+data class PanelRow(val timestamp: Instant, val serial: String, val pKw: Double)
+
+data class WeatherRow(
+    val timestamp: Instant,
+    val tempC: Double?,
+    val ghiWm2: Double?,      // solar radiation on flat ground, W/m2
+    val cloudPct: Double?,
+    val precipMm: Double?,
+)
+
+data class SunPoint(
+    val timestamp: Instant,
+    val elevation: Double,    // degrees above the horizon
+    val azimuth: Double,      // compass bearing: 90 E, 180 S, 270 W
+)
+
+data class Sun(
+    val sunrise: Instant,
+    val noon: Instant,
+    val sunset: Instant,
+    val noonElevation: Double,
+    val path: List<SunPoint>,
+) {
+    /** The 15-min path point nearest to [at], if the sun is up. */
+    fun position(at: Instant): SunPoint? {
+        if (at <= sunrise || at >= sunset) return null
+        return path.minByOrNull { kotlin.math.abs(it.timestamp.epochSecond - at.epochSecond) }
+    }
+}
+
+data class Latest(val system: SystemRow?, val weather: WeatherRow?)
+
+data class FacePoint(val face: String, val timestamp: Instant, val watts: Double)
+
+data class Day(
+    val sun: Sun,
+    val system: List<SystemRow>,
+    val panels: List<PanelRow>,
+    val weather: List<WeatherRow>,
+    val faces: Map<String, String>,   // panel serial -> roof face
+) {
+    /** Energy (kWh) since the first row of the day, from a lifetime counter. */
+    fun total(counter: (SystemRow) -> Double): Double {
+        val first = system.firstOrNull() ?: return 0.0
+        return counter(system.last()) - counter(first)
+    }
+
+    /**
+     * Average watts per panel for each roof face at each report time.
+     * Faces have different panel counts (North 4, others 3), so averages compare fairly.
+     */
+    val faceCurves: List<FacePoint>
+        get() = panels
+            .groupBy { (faces[it.serial] ?: "Unknown") to it.timestamp }
+            .map { (key, rows) -> FacePoint(key.first, key.second, rows.sumOf { it.pKw } * 1000 / rows.size) }
+            .sortedBy { it.timestamp }
+}
+
+/** Parses pvs-serve responses with the org.json built into Android. */
+object Api {
+    fun latest(text: String): Latest {
+        val json = JSONObject(text)
+        return Latest(
+            system = json.optJSONObject("system")?.let(::systemRow),
+            weather = json.optJSONObject("weather")?.let(::weatherRow),
+        )
+    }
+
+    fun day(text: String): Day {
+        val json = JSONObject(text)
+        val faces = json.getJSONObject("faces")
+        return Day(
+            sun = sun(json.getJSONObject("sun")),
+            system = json.getJSONArray("system").objects().map(::systemRow),
+            panels = json.getJSONArray("panels").objects().map(::panelRow),
+            weather = json.getJSONArray("weather").objects().map(::weatherRow),
+            faces = faces.keys().asSequence().associateWith { faces.getString(it) },
+        )
+    }
+
+    private fun systemRow(o: JSONObject) = SystemRow(
+        o.time("timestamp"), o.getDouble("pv_p"), o.getDouble("site_load_p"), o.getDouble("net_p"),
+        o.getDouble("pv_en"), o.getDouble("site_load_en"), o.getDouble("grid_import_en"), o.getDouble("grid_export_en"),
+    )
+
+    private fun panelRow(o: JSONObject) = PanelRow(o.time("timestamp"), o.getString("serial"), o.getDouble("p_kw"))
+
+    private fun weatherRow(o: JSONObject) = WeatherRow(
+        o.time("timestamp"), o.number("temp_c"), o.number("ghi_wm2"), o.number("cloud_pct"), o.number("precip_mm"),
+    )
+
+    private fun sun(o: JSONObject) = Sun(
+        o.time("sunrise"), o.time("noon"), o.time("sunset"), o.getDouble("noon_elevation"),
+        o.getJSONArray("path").objects().map { SunPoint(it.time("timestamp"), it.getDouble("elevation"), it.getDouble("azimuth")) },
+    )
+
+    private fun JSONObject.time(key: String): Instant = OffsetDateTime.parse(getString(key)).toInstant()
+
+    /** A number, or null when the server sent null for a missing reading. */
+    private fun JSONObject.number(key: String): Double? = if (isNull(key)) null else getDouble(key)
+
+    private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map(::getJSONObject)
+}
