@@ -76,6 +76,18 @@ when the Mac is on, so the Mac is the logger host.
 
 - Compare grid import and export counters against PG&E interval data.
 
+## 8. Thermostats (later)
+
+Two Honeywell T6 Pro Smart thermostats (TH6220WF2006). No local API: no
+open ports, no HomeKit or Matter advertised, so read them through the
+Resideo (Honeywell Home) cloud API.
+
+- Brian registers a developer app at developer.honeywellhome.com and signs
+  in once with the Resideo account. Key, secret and refresh token go in `.env`.
+- One-shot reader first: indoor temperature, humidity, setpoints and
+  heating/cooling/idle for both thermostats.
+- Then log every 5 minutes or slower, to line up HVAC running with home load.
+
 ## Open questions
 
 - Per-panel (microinverter) data: decided, log it (step 2).
