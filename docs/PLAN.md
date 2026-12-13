@@ -92,6 +92,11 @@ Resideo (Honeywell Home) cloud API.
 - One-shot reader first: indoor temperature, humidity, setpoints and
   heating/cooling/idle for both thermostats.
 - Then log every 5 minutes or slower, to line up HVAC running with home load.
+- Much later, if Resideo does not reply: swap in thermostats with a local
+  API. Venstar (ColorTouch / Explorer) serves plain JSON over HTTP on the
+  LAN, no cloud. Wiring is the standard 24 V terminals; check stages
+  (T6 Pro supports 2 heat / 2 cool), heat pump (O/B) and C wire first, and
+  give the new thermostats static IPs.
 
 ## Open questions
 
