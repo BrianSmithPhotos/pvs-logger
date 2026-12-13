@@ -76,7 +76,10 @@ when the Mac is on, so the Mac is the logger host.
 
 - Compare grid import and export counters against PG&E interval data.
 
-## 8. Thermostats (later)
+## 8. Thermostats (parked)
+
+Parked 2026-12-13: developer.honeywellhome.com no longer offers sign-up.
+Access requested from Resideo by email; approval reportedly takes months.
 
 Two Honeywell T6 Pro Smart thermostats (TH6220WF2006). No local API: no
 open ports, no HomeKit or Matter advertised, so read them through the
