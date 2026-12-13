@@ -65,9 +65,11 @@ def append_rows(folder: Path, columns: list[str], rows: list[dict]) -> None:
 
 
 async def poll_once(pvs: PVS, data_dir: Path, panel_filter: panels.NewReportFilter) -> None:
-    system_row = await read_system_row(pvs)
+    """Write the system row before reading panels: after a PVS reboot at night
+    no inverters are listed until sunrise, and the inverter query fails with
+    HTTP 400 (no vars match). That must not lose the system row."""
+    append_rows(data_dir / "system", SYSTEM_COLUMNS, [await read_system_row(pvs)])
     panel_rows = panel_filter.new_rows(await panels.read_panel_rows(pvs))
-    append_rows(data_dir / "system", SYSTEM_COLUMNS, [system_row])
     append_rows(data_dir / "panels", panels.COLUMNS, panel_rows)
     log.info("system row, %d panel rows", len(panel_rows))
 

@@ -75,3 +75,12 @@ import and export come from the separate grid meter and are unaffected.
 The logger keeps the raw values. Analysis can take solar as zero while no
 inverter reports. A steady offset like this may also be worth reporting to
 SunStrong for a meter check.
+
+## Known quirk: inverter query fails after a night-time reboot
+
+A query that matches no variables returns `HTTP 400` with errorcode `0x0040`.
+After the PVS restarts at night it lists only the meters until the inverters
+wake at sunrise, so `match=/sys/devices/inverter/` fails until then. Seen on
+2026-12-12: the PVS dropped off the LAN at 23:46 and came back with no
+inverters. The logger writes the system row before reading panels, so this
+costs only the panel rows, which are empty at night anyway.
