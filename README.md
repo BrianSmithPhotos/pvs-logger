@@ -5,7 +5,10 @@ and logs it to the Synology NAS. No cloud, no subscription.
 
 ## Status
 
-Step 5 of [docs/PLAN.md](docs/PLAN.md): data API for the apps. Steps 1-4 done.
+Steps 0-6 of [docs/PLAN.md](docs/PLAN.md) done: logger, NAS sync, weather,
+data API, and apps for Mac/iPad and Android. Step 7 (PG&E): bill parsing
+done, hourly comparison waits for Green Button data. Step 8 (thermostats)
+parked.
 
 ## Requirements
 
@@ -43,6 +46,8 @@ Both include `faces`, the panel serial to roof face map.
 
 - [docs/PLAN.md](docs/PLAN.md) - incremental plan
 - [docs/LOCAL_API.md](docs/LOCAL_API.md) - PVS6 local API notes
+- `apps/apple` - SwiftUI app for Mac and iPad (`xcodegen generate`, then Xcode)
+- [apps/android/README.md](apps/android/README.md) - Android app
 - Official reference: <https://github.com/SunStrong-Management/pypvs/blob/main/doc/LocalAPI.md>
 
 ## Data

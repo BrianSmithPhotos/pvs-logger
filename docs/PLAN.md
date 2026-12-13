@@ -75,6 +75,8 @@ when the Mac is on, so the Mac is the logger host.
 ## 7. Compare with PG&E (later)
 
 - Compare grid import and export counters against PG&E interval data.
+- Done: `pvs-pge` parses statement PDFs into `bills.csv` and `daily.csv`.
+- Next: download Green Button hourly data and compare hour by hour.
 
 ## 8. Thermostats (parked)
 
