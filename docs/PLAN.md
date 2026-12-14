@@ -105,6 +105,38 @@ Resideo (Honeywell Home) cloud API.
   (T6 Pro supports 2 heat / 2 cool), heat pump (O/B) and C wire first, and
   give the new thermostats static IPs.
 
+## 9. Dashboard redesign: Day clock
+
+Spec and screenshots: docs/dashboard-design/DESIGN.md. Scale decided there:
+horizon ring at r 220, solar and usage both 31 px/kW. Fonts: Space Grotesk
+and Inter, bundled with their licences.
+
+1. Server: `GET /api/clock/YYYY-MM-DD`, everything the clock draws, worked
+   out once: half-hour usage and per-face solar bins, produced kWh per face,
+   used, from and to grid kWh, self-use %, hourly cloud and temperature,
+   solar radiation now, sunrise/sunset with compass direction, highest sun,
+   today's and the 21 June sun paths. Past data only, no forecast yet.
+   Check: today's used and grid kWh match the app's current tiles; the
+   bins add up to the day's kWh.
+2. Apple: clock geometry as pure functions, plus a Swift test target.
+   Check: tests pass.
+3. Apple: draw the clock core in a SwiftUI Canvas (bars, horizon, ticks,
+   daylight wedge, hour labels, now hand). Check: Brian compares on the iPad.
+4. Apple: sun paths, sunrise/sunset lines and labels, peak arc, cloud ring,
+   temperatures, centre readout.
+5. Apple: day panel cards and legend, background and glass, fonts. Landscape
+   side by side, portrait stacked. Clock/Graph switch; Graph keeps the charts.
+6. Android phone: clock, then cards, then the Power and Roof-face charts.
+   Drop the Now tiles, Today totals and Weather panel (covered by the new
+   look); To grid moves onto the From grid card, solar radiation onto the
+   weather card. Geometry ported with unit tests.
+7. Forecast: the logger saves the Open-Meteo forecast; the server adds it for
+   today. Faint solar bars after now, "+x kWh forecast", high/low,
+   conditions, tomorrow's estimate (forecast sunlight times a per-face factor
+   fitted to logged data). Check: estimate yesterday from its own sunlight
+   and compare with what it produced.
+8. Later: Week and Month views, reusing `/api/clock`.
+
 ## Open questions
 
 - Per-panel (microinverter) data: decided, log it (step 2).
