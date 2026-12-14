@@ -2,6 +2,7 @@
 
 GET /api/latest           newest system row, panel reports and weather slot
 GET /api/day/YYYY-MM-DD   all rows of one day, the panel face map and sun times/path
+GET /api/clock/YYYY-MM-DD half-hour bins, day totals, weather and sun for the Day clock
 
 The standard library server is enough: a few clients, small files, no writes.
 """
@@ -18,12 +19,14 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from pvs_logger.clock import clock
 from pvs_logger.sun import day_sun
 
 PORT = 8080
 KINDS = ("system", "panels", "weather")
 TEXT_COLUMNS = {"timestamp", "serial", "face"}
 DAY_PATH = re.compile(r"^/api/day/(.+)$")
+CLOCK_PATH = re.compile(r"^/api/clock/(.+)$")
 
 
 def read_csv(path: Path) -> list[dict]:
@@ -52,10 +55,14 @@ def unique_reports(rows: list[dict]) -> list[dict]:
     return list({(r["timestamp"], r["serial"]): r for r in rows}.values())
 
 
-def day(data_dir: Path, d: datetime.date) -> dict:
+def day_rows(data_dir: Path, d: datetime.date) -> dict[str, list[dict]]:
     rows = {k: read_csv(data_dir / k / f"{d}.csv") for k in KINDS}
     rows["panels"] = unique_reports(rows["panels"])
-    return {"date": str(d), "faces": face_map(data_dir), "sun": day_sun(d)} | rows
+    return rows
+
+
+def day(data_dir: Path, d: datetime.date) -> dict:
+    return {"date": str(d), "faces": face_map(data_dir), "sun": day_sun(d)} | day_rows(data_dir, d)
 
 
 def newest_rows(folder: Path) -> list[dict]:
@@ -85,6 +92,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(latest(self.data_dir))
         elif (m := DAY_PATH.match(self.path)) and (d := parse_day(m[1])):
             self.send_json(day(self.data_dir, d))
+        elif (m := CLOCK_PATH.match(self.path)) and (d := parse_day(m[1])):
+            self.send_json(clock(d, day_rows(self.data_dir, d), face_map(self.data_dir)))
         else:
             self.send_error(404)
 

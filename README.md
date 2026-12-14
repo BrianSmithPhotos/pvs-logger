@@ -39,8 +39,12 @@ uv run pvs-pge          # PG&E statement PDFs in PGE_DIR to CSV
 - `GET /api/latest` - newest system row, each panel's last report, last weather slot
 - `GET /api/day/YYYY-MM-DD` - all rows of one day, plus `sun`: sunrise, noon,
   sunset, noon elevation and the 15-min sun path (elevation, azimuth), from `astral`
+- `GET /api/clock/YYYY-MM-DD` - what the Day clock draws, about 10 KB: half-hour
+  usage and per-face solar kW, day kWh totals from the meter counters, per-face
+  kWh from the panels, self-use %, hourly cloud, temperature and sunlight (W/m²), sunrise/sunset directions,
+  and today's and the 21 June sun paths
 
-Both include `faces`, the panel serial to roof face map.
+The first two include `faces`, the panel serial to roof face map.
 
 ## Remote access
 

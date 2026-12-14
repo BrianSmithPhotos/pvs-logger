@@ -12,6 +12,12 @@ from astral import Observer
 from astral.sun import azimuth, elevation, sun
 
 STEP = timedelta(minutes=15)  # same slots as the weather rows
+POINTS = "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split()
+
+
+def compass(degrees: float) -> str:
+    """16-point compass name, e.g. 119 -> ESE."""
+    return POINTS[round(degrees / 22.5) % 16]
 
 
 def observer() -> Observer:
@@ -40,6 +46,10 @@ def day_sun(day: date) -> dict:
         "sunrise": times["sunrise"].isoformat(),
         "noon": times["noon"].isoformat(),
         "sunset": times["sunset"].isoformat(),
+        "sunrise_azimuth": round(azimuth(obs, times["sunrise"])),
+        "sunrise_compass": compass(azimuth(obs, times["sunrise"])),
+        "sunset_azimuth": round(azimuth(obs, times["sunset"])),
+        "sunset_compass": compass(azimuth(obs, times["sunset"])),
         "noon_elevation": round(elevation(obs, times["noon"]), 1),
         "path": [p for t in slots if (p := position(obs, t))["elevation"] > 0],
     }
