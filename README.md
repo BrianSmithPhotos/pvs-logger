@@ -57,7 +57,8 @@ tailnet access policy allows only TCP 443 to the Mac.
 
 - [docs/PLAN.md](docs/PLAN.md) - incremental plan
 - [docs/LOCAL_API.md](docs/LOCAL_API.md) - PVS6 local API notes
-- `apps/apple` - SwiftUI app for Mac and iPad (`xcodegen generate`, then Xcode)
+- `apps/apple` - SwiftUI app for Mac and iPad (`xcodegen generate`, then Xcode;
+  tests: `xcodebuild test -scheme Solar -destination platform=macOS`)
 - [apps/android/README.md](apps/android/README.md) - Android app
 - Official reference: <https://github.com/SunStrong-Management/pypvs/blob/main/doc/LocalAPI.md>
 
