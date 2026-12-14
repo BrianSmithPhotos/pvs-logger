@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Edits the server host. Saving refreshes at once instead of waiting a minute.
+/// Edits the server base URL. Saving refreshes at once instead of waiting a minute.
 struct ServerSheet: View {
     let model: SolarModel
     @Environment(\.dismiss) private var dismiss
@@ -8,23 +8,24 @@ struct ServerSheet: View {
 
     var body: some View {
         Form {
-            TextField("Server", text: $draft, prompt: Text("Your-Mac.local"))
+            TextField("Server", text: $draft, prompt: Text("https://solar.tailnet.ts.net"))
                 .autocorrectionDisabled()
                 #if os(iOS)
-                .textInputAutocapitalization(.never)
+                .textInputAutocapitalization(.never)   // the server path is case-sensitive
+                .keyboardType(.URL)
                 #endif
-            Text("The Mac's Local hostname, from System Settings > General > Sharing.")
+            Text("Base URL only; the app adds /api. Tailscale: https://<mac>.<tailnet>.ts.net. Home LAN: http://<mac>.local:8080.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
         .padding()
         .frame(minWidth: 360)
-        .onAppear { draft = model.host }
+        .onAppear { draft = model.server }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {
-                    model.host = draft.trimmingCharacters(in: .whitespaces)
+                    model.server = draft.trimmingCharacters(in: .whitespaces)
                     Task { await model.refresh() }
                     dismiss()
                 }

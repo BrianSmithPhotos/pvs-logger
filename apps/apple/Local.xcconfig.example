@@ -4,6 +4,8 @@
 //     | openssl x509 -noout -subject | tr ',' '\n' | grep OU
 DEVELOPMENT_TEAM =
 
-// The Mac running pvs-serve: its Bonjour name from System Settings > General >
-// Sharing > Local hostname. Editable later in the app.
-SOLAR_HOST = Your-Mac.local
+// Base URL of pvs-serve; the app adds /api. Editable later in the app.
+// In xcconfig "//" starts a comment, so write "https:/$()/": $() expands to
+// nothing and keeps the two slashes apart.
+SOLAR_SERVER = https:/$()/your-mac.your-tailnet.ts.net
+// Home LAN only: SOLAR_SERVER = http:/$()/Your-Mac.local:8080

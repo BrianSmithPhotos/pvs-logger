@@ -19,7 +19,7 @@ struct ContentView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 if let error = model.error {
-                    Text("\(model.host): \(error)").foregroundStyle(.red)
+                    Text("\(model.server): \(error)").foregroundStyle(.red)
                 }
                 if let system = model.latest?.system {
                     NowTiles(system: system)

@@ -2,11 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <!-- Default server host, from SOLAR_HOST in the gitignored Local.xcconfig. -->
-    <key>SolarHost</key>
-    <string>$(SOLAR_HOST)</string>
-    <!-- The data server is plain HTTP on the home LAN. NSAllowsLocalNetworking
-         covers .local names; solar.home needs its own exception. -->
+    <!-- Default server base URL, from SOLAR_SERVER in the gitignored Local.xcconfig. -->
+    <key>SolarServer</key>
+    <string>$(SOLAR_SERVER)</string>
+    <!-- Via Tailscale the server is HTTPS and needs no exception. The home-LAN
+         option is plain HTTP: NSAllowsLocalNetworking covers .local names;
+         solar.home needs its own exception. -->
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsLocalNetworking</key>

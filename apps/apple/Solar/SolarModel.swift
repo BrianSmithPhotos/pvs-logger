@@ -4,11 +4,12 @@ import Observation
 /// Fetches from the Mac's pvs-serve and keeps the latest results for the views.
 @MainActor @Observable
 final class SolarModel {
-    /// The Mac running pvs-serve. Starts as SOLAR_HOST from Local.xcconfig and is
-    /// editable in the app, because Bonjour can rename the Mac on a name clash.
-    var host = UserDefaults.standard.string(forKey: "host")
-        ?? Bundle.main.object(forInfoDictionaryKey: "SolarHost") as? String ?? "" {
-        didSet { UserDefaults.standard.set(host, forKey: "host") }
+    /// Base URL of pvs-serve: https://<mac>.<tailnet>.ts.net via Tailscale, or
+    /// http://<mac>.local:8080 on the home LAN. Starts as SOLAR_SERVER from
+    /// Local.xcconfig; editable in the app. A new key: the old "host" held a bare name.
+    var server = UserDefaults.standard.string(forKey: "server")
+        ?? Bundle.main.object(forInfoDictionaryKey: "SolarServer") as? String ?? "" {
+        didSet { UserDefaults.standard.set(server, forKey: "server") }
     }
 
     var latest: Latest?
@@ -44,8 +45,9 @@ final class SolarModel {
     }
 
     private func fetch<T: Decodable>(_ path: String) async throws -> T {
-        guard let server = URL(string: "http://\(host):8080/api/") else { throw URLError(.badURL) }
-        let (data, _) = try await URLSession.shared.data(from: server.appending(path: path))
+        // appending(path:) adds the slash itself, so a trailing slash on the base is harmless.
+        guard let base = URL(string: server) else { throw URLError(.badURL) }
+        let (data, _) = try await URLSession.shared.data(from: base.appending(path: "api/" + path))
         return try decoder.decode(T.self, from: data)
     }
 }
