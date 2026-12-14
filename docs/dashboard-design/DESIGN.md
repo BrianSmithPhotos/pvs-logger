@@ -51,7 +51,6 @@ Lengths below are in px for a 760 px clock. Scale them by `s = size / 760`. `c` 
 - **Sunrise and sunset:** dashed orange lines (70%) from r 120 to r 304 at each time. Label each about 0.55 h outside the wedge, starting just beyond the horizon (r 228) and running outward, with the time and compass direction ("Sunrise 7:18 / 119° ESE"). On the phone, shorten to "7:18 / ESE".
 - **Sun path:** radius = `220 + max(0, elevation)/90 × 80`. The sun sits on the horizon ring at sunrise and sunset, and 90° is the outer edge of the bar area.
   - Today's path: thin solid white at 80%, 1 px, so it does not distract where it crosses the solar bars.
-  - Peak label "29° high", drawn about 17 px inside the arc with a dark outline behind the text.
   - Sun marker: a small sun-yellow dot (`#FFD23F`, radius 6, thin white edge) on today's arc at the current time, yellower than the South face's orange.
 - **Small clocks (week and month):** same geometry with no outer rings, labels or sun path.
 
@@ -76,7 +75,7 @@ with a small marker.
 1. Date, Day/Week/Month tabs, Clock/Graph switch.
 2. **Produced** card: total kWh, "+x kWh forecast", a split bar for South/West/North, and kWh for each group.
 3. Three cards in a row: **Used** kWh, **Self-use** % (share of usage supplied directly by solar, i.e. the sum over bins of min(solar, usage) divided by usage), and **From grid** kWh.
-4. Weather card: current temperature and conditions, high/low, daylight length, "Sun highest 29° at 12:04", solar radiation now (W/m², kept for a later panel-efficiency study), and tomorrow's conditions with an estimated solar kWh.
+4. Weather card: current temperature and conditions, high/low, daylight length, "Sun highest 29° at 12:04" with "Sun 16° up, 220° SW" under it (not on the clock, where "29°" read as a temperature), solar radiation now (W/m², kept for a later panel-efficiency study), and tomorrow's conditions with an estimated solar kWh.
 5. Legend: South 0.9 kW, West 0.9 kW, North 1.2 kW, home usage, cloud cover, sun height. (No peak-price arc: dropped as clutter.)
 
 ## Colours

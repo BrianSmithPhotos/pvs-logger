@@ -55,19 +55,15 @@ extension ClockView {
 
     /// Today's path from horizon to horizon: a thin line, so the solar bars it crosses stay clear.
     func drawSunPath(_ context: GraphicsContext, _ ring: ClockRing) {
-        let today = sunPoints(\.elevation).map { (radius: ClockGeometry.sunRadius(elevation: $0.value), hour: $0.hour) }
+        let today = day.sun.track(\.elevation).map { (radius: ClockGeometry.sunRadius(elevation: $0.value), hour: $0.hour) }
         context.stroke(ring.line(today), with: .color(.white.opacity(0.8)), lineWidth: 1)
-
-        let noon = ClockGeometry.hour(of: day.sun.noon)
-        let at = ring.point(ClockGeometry.sunRadius(elevation: day.sun.noonElevation) - 17, noon)
-        drawOutlined(context, text("\(Int(day.sun.noonElevation.rounded()))° high", 13, Palette.text, ring), at: at)
     }
 
     /// Sun-yellow dot on today's path at the current time, while the sun is up.
     func drawSunMarker(_ context: GraphicsContext, _ ring: ClockRing) {
-        let hour = ClockGeometry.hour(of: now)
-        guard isToday, let elevation = ClockGeometry.interpolate(sunPoints(\.elevation), at: hour), elevation > 0 else { return }
-        let dot = ring.dot(at: ring.point(ClockGeometry.sunRadius(elevation: elevation), hour), radius: 6)
+        guard isToday, let sun = day.sun.position(at: now) else { return }
+        let point = ring.point(ClockGeometry.sunRadius(elevation: sun.elevation), ClockGeometry.hour(of: now))
+        let dot = ring.dot(at: point, radius: 6)
         context.fill(dot, with: .color(Palette.sun))
         context.stroke(dot, with: .color(.white), lineWidth: 1.5 * ring.scale)
     }
@@ -83,20 +79,10 @@ extension ClockView {
         context.draw(text(exporting ? "Exporting now" : "Importing now", 14, Palette.muted, ring), at: CGPoint(x: c.x, y: c.y - 42 * s))
         context.draw(value, at: c)
         context.draw(text(now.formatted(date: .omitted, time: .shortened), 14, Palette.muted, ring), at: CGPoint(x: c.x, y: c.y + 34 * s))
-        let hour = ClockGeometry.hour(of: now)
-        if let elevation = ClockGeometry.interpolate(sunPoints(\.elevation), at: hour), elevation > 0,
-           let azimuth = ClockGeometry.interpolate(sunPoints(\.azimuth), at: hour) {
-            let line = "Sun \(Int(elevation))° up, \(Int(azimuth))° \(ClockGeometry.compass(azimuth))"
+        if let sun = day.sun.position(at: now) {
+            let line = PanelText.sunNow(sun)
             context.draw(text(line, 13, Palette.sun, ring), at: CGPoint(x: c.x, y: c.y + 60 * s))
         }
-    }
-
-    /// Today's path as (hour, value), pinned to the horizon at sunrise and sunset.
-    private func sunPoints(_ value: KeyPath<SunPoint, Double>) -> [(hour: Double, value: Double)] {
-        let sun = day.sun
-        let rise = (hour: ClockGeometry.hour(of: sun.sunrise), value: value == \.elevation ? 0 : sun.sunriseAzimuth)
-        let set = (hour: ClockGeometry.hour(of: sun.sunset), value: value == \.elevation ? 0 : sun.sunsetAzimuth)
-        return [rise] + sun.path.map { (hour: ClockGeometry.hour(of: $0.timestamp), value: $0[keyPath: value]) } + [set]
     }
 
     private func text(_ string: String, _ size: CGFloat, _ color: Color, _ ring: ClockRing) -> Text {

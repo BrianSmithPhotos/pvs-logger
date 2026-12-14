@@ -45,10 +45,19 @@ struct Sun: Decodable {
     let noonElevation: Double
     let path: [SunPoint]
 
-    /// The 15-min path point nearest to `date`, if the sun is up.
-    func position(at date: Date) -> SunPoint? {
-        guard date > sunrise, date < sunset else { return nil }
-        return path.min { abs($0.timestamp.timeIntervalSince(date)) < abs($1.timestamp.timeIntervalSince(date)) }
+    /// The path as (hour, value), pinned to the horizon at sunrise and sunset.
+    func track(_ value: KeyPath<SunPoint, Double>) -> [(hour: Double, value: Double)] {
+        let rise = (hour: ClockGeometry.hour(of: sunrise), value: value == \.elevation ? 0 : sunriseAzimuth)
+        let set = (hour: ClockGeometry.hour(of: sunset), value: value == \.elevation ? 0 : sunsetAzimuth)
+        return [rise] + path.map { (hour: ClockGeometry.hour(of: $0.timestamp), value: $0[keyPath: value]) } + [set]
+    }
+
+    /// Elevation and azimuth at `date`, interpolated along the path; nil while the sun is down.
+    func position(at date: Date) -> (elevation: Double, azimuth: Double)? {
+        let hour = ClockGeometry.hour(of: date)
+        guard let elevation = ClockGeometry.interpolate(track(\.elevation), at: hour), elevation > 0,
+              let azimuth = ClockGeometry.interpolate(track(\.azimuth), at: hour) else { return nil }
+        return (elevation, azimuth)
     }
 }
 

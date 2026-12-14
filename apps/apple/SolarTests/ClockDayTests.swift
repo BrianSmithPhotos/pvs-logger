@@ -40,4 +40,12 @@ struct ClockDayTests {
         #expect(day.weather[0].ghiWm2 == 501)
         #expect(day.sun.noonElevation == 30)
     }
+
+    /// 9:30 is half way from sunrise (7:00, 0°, 120°) to the noon point (30°, 180°).
+    @Test func sunPositionInterpolatesFromSunrise() throws {
+        let at = try Date("2026-12-14T09:30:00-08:00", strategy: .iso8601)
+        let sun = try #require(day.sun.position(at: at))
+        #expect(sun.elevation == 15 && sun.azimuth == 150)
+        #expect(day.sun.position(at: day.sun.sunset.addingTimeInterval(60)) == nil)
+    }
 }

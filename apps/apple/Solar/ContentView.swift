@@ -16,54 +16,63 @@ struct ContentView: View {
     }
 
     private var dashboard: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                if let error = model.error {
-                    Text("\(model.server): \(error)").foregroundStyle(.red)
-                }
-                if let clock = model.clock {
-                    // TimelineView redraws the now hand each minute between fetches.
-                    TimelineView(.everyMinute) { timeline in
-                        ClockView(day: clock, now: timeline.date, netKw: model.latest?.system?.netP)
+        // Landscape (wider than tall): clock left, panel right. Portrait and phone: stacked.
+        GeometryReader { geo in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    if let error = model.error {
+                        Text("\(model.server): \(error)").foregroundStyle(.red)
                     }
-                    .frame(maxWidth: 640)
-                    .padding()
-                    .background(Palette.base, in: .rect(cornerRadius: 24))
-                    .frame(maxWidth: .infinity)
+                    if let clock = model.clock {
+                        let layout = geo.size.width > geo.size.height
+                            ? AnyLayout(HStackLayout(alignment: .top, spacing: 24))
+                            : AnyLayout(VStackLayout(spacing: 24))
+                        layout {
+                            clockDisc(clock)
+                            DayPanel(clock: clock, weatherNow: model.latest?.weather,
+                                     panelCounts: model.today?.panelCounts ?? [:], now: .now)
+                                .frame(maxWidth: 460)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    if let day = model.today {
+                        PowerChart(rows: day.system)
+                        // Proven on 2026-12-11: the grid meter posts a reading every 5 min, about 5 min late.
+                        Text("Grid totals come from the meter and can lag up to 10 minutes.")
+                            .font(.caption2).foregroundStyle(Palette.muted)
+                        FaceChart(points: day.faceCurves, panelCounts: day.panelCounts)
+                    }
                 }
-                if let system = model.latest?.system {
-                    NowTiles(system: system)
-                }
-                if let day = model.today {
-                    TodayTotals(day: day)
-                    PowerChart(rows: day.system)
-                    FaceChart(points: day.faceCurves, panelCounts: day.panelCounts)
-                    WeatherPanel(weather: model.latest?.weather, sun: day.sun)
-                }
+                .padding()
             }
-            .padding()
         }
+        .background { Backdrop() }
+    }
+
+    /// The clock on a round glass disc. TimelineView redraws the now hand each minute between fetches.
+    private func clockDisc(_ clock: ClockDay) -> some View {
+        TimelineView(.everyMinute) { timeline in
+            ClockView(day: clock, now: timeline.date, netKw: model.latest?.system?.netP)
+        }
+        .padding(8)
+        .glassEffect(.regular, in: .circle)
+        .frame(maxWidth: 720)
     }
 }
 
-struct NowTiles: View {
-    let system: SystemRow
-
+/// The design background: soft coloured glows over the base colour.
+struct Backdrop: View {
     var body: some View {
-        HStack(spacing: 12) {
-            tile("Solar", system.pvP)
-            tile("Home", system.siteLoadP)
-            tile(system.netP >= 0 ? "From grid" : "To grid", abs(system.netP))
+        ZStack {
+            Palette.base
+            glow(Palette.faces["South"]!.opacity(0.20), .topLeading)
+            glow(Palette.usage.opacity(0.18), .bottomTrailing)
+            glow(Palette.faces["West"]!.opacity(0.10), .topTrailing)
         }
+        .ignoresSafeArea()
     }
 
-    private func tile(_ title: String, _ kw: Double) -> some View {
-        VStack(alignment: .leading) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text("\(kw, format: .number.precision(.fractionLength(2))) kW").font(.title.monospacedDigit())
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(.quaternary, in: .rect(cornerRadius: 12))
+    private func glow(_ color: Color, _ at: UnitPoint) -> some View {
+        RadialGradient(colors: [color, .clear], center: at, startRadius: 0, endRadius: 700)
     }
 }

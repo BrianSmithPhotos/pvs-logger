@@ -8,6 +8,8 @@ struct SolarApp: App {
         WindowGroup {
             ContentView(model: model)
                 .task { await model.run() }
+                // The design is dark only; the light system appearance made the dark clock look pasted on.
+                .preferredColorScheme(.dark)
         }
     }
 }

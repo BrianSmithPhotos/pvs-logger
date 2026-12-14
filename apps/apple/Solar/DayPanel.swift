@@ -1,0 +1,144 @@
+import SwiftUI
+
+/// The cards beside the Day clock: produced, used / self-use / from grid, weather, legend.
+struct DayPanel: View {
+    let clock: ClockDay
+    let weatherNow: WeatherRow?
+    let panelCounts: [String: Int]
+    let now: Date
+
+    private var totals: ClockTotals { clock.totals }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            header
+            produced
+            HStack(spacing: 12) {
+                stat("Used", Palette.usage, kwh(totals.usedKwh), "kWh")
+                stat("Self-use", Palette.text, totals.selfUsePct.map { "\(Int($0.rounded()))" } ?? "-", "%")
+                stat("From grid", Palette.muted, kwh(totals.fromGridKwh), "kWh",
+                     note: "To grid \(kwh(totals.toGridKwh)) kWh")
+            }
+            weather
+            legend
+        }
+        .foregroundStyle(Palette.text)
+    }
+
+    private var header: some View {
+        // The clock's date at noon, so a time zone shift can never show the wrong day.
+        let date = (try? Date("\(clock.date)T12:00:00Z", strategy: .iso8601)) ?? .now
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(date, format: .dateTime.weekday(.wide)).font(.subheadline).foregroundStyle(Palette.muted)
+            Text(date, format: .dateTime.day().month(.wide)).font(.largeTitle)
+        }
+    }
+
+    private var produced: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Produced").foregroundStyle(Palette.muted)
+                Text(kwh(totals.producedKwh)).font(.title)
+                Text("kWh").foregroundStyle(Palette.muted)
+            }
+            splitBar
+            HStack {
+                ForEach(ClockDay.faces, id: \.self) { face in
+                    key(face, Palette.faces[face]!, kwh(totals.faceKwh[face] ?? 0))
+                    if face != ClockDay.faces.last { Spacer() }
+                }
+            }
+        }
+        .card()
+    }
+
+    /// South / West / North shares of the panels' kWh, as one rounded bar.
+    private var splitBar: some View {
+        let total = max(ClockDay.faces.map { totals.faceKwh[$0] ?? 0 }.reduce(0, +), 0.001)
+        return GeometryReader { geo in
+            HStack(spacing: 2) {
+                ForEach(ClockDay.faces, id: \.self) { face in
+                    Palette.faces[face]!.frame(width: max(0, geo.size.width * (totals.faceKwh[face] ?? 0) / total - 2))
+                }
+            }
+        }
+        .frame(height: 10)
+        .clipShape(.capsule)
+    }
+
+    private func stat(_ title: String, _ color: Color, _ value: String, _ unit: String, note: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            key(title, color, nil)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value).font(.title)
+                Text(unit).foregroundStyle(Palette.muted)
+            }
+            if let note { Text(note).font(.caption).foregroundStyle(Palette.muted) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private var weather: some View {
+        let sun = clock.sun
+        let highLow = PanelText.highLow(clock.weather)
+        let conditions = PanelText.conditions(cloudPct: weatherNow?.cloudPct, precipMm: weatherNow?.precipMm)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(weatherNow?.tempC.map { "\(ClockGeometry.fahrenheit($0))°F" } ?? "-").font(.title)
+                Text([conditions, highLow.map { "H \($0.high)° L \($0.low)°" } ?? ""]
+                    .filter { !$0.isEmpty }.joined(separator: " · "))
+                    .foregroundStyle(Palette.muted)
+            }
+            HStack {
+                Text("Daylight \(PanelText.daylight(from: sun.sunrise, to: sun.sunset))")
+                Spacer()
+                Text("Sun highest \(Int(sun.noonElevation.rounded()))° at \(sun.noon.formatted(date: .omitted, time: .shortened))")
+            }
+            .font(.subheadline)
+            HStack {
+                // Kept for a later panel-efficiency study: what the panels could have had.
+                Text("Solar radiation \(weatherNow?.ghiWm2.map { "\(Int($0)) W/m²" } ?? "-")")
+                Spacer()
+                Text(sun.position(at: now).map(PanelText.sunNow) ?? "Sun down")
+            }
+            .font(.subheadline)
+            Text("Weather data by Open-Meteo.com (CC BY 4.0)").font(.caption2).foregroundStyle(Palette.muted)
+        }
+        .card()
+    }
+
+    /// Face colours with each face's nameplate (300 W panels), then the clock's other marks.
+    private var legend: some View {
+        let faceKeys = ClockDay.faces.map { face in
+            (name: "\(face) \(kwh(Double(panelCounts[face] ?? 0) * 0.3)) kW", color: Palette.faces[face]!)
+        }
+        let others = [(name: "Home usage", color: Palette.usage), ("Cloud cover", Palette.muted), ("Sun height", Palette.sun)]
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3), alignment: .leading, spacing: 8) {
+            ForEach(faceKeys + others, id: \.name) { key($0.name, $0.color, nil) }
+        }
+        .font(.footnote)
+        .foregroundStyle(Palette.muted)
+    }
+
+    private func key(_ name: String, _ color: Color, _ value: String?) -> some View {
+        HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 10, height: 10)
+            Text(name).foregroundStyle(Palette.muted)
+            if let value { Text(value) }
+        }
+    }
+
+    private func kwh(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(1)))
+    }
+}
+
+extension View {
+    /// A design glass card: Liquid Glass in an 18 pt rounded rectangle.
+    func card() -> some View {
+        padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassEffect(.regular, in: .rect(cornerRadius: 18))
+    }
+}
