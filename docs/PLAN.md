@@ -60,8 +60,10 @@ when the Mac is on, so the Mac is the logger host.
 - Home network only: listen on the LAN, no router port forward.
 - Remote access (done 2026-12-13): Tailscale on the Mac, iPad and Pixel.
   `tailscale serve` puts the API on HTTPS at the Mac's `ts.net` name, tailnet
-  only (never Funnel). Access policy: members to the Mac on TCP 443 only;
-  device approval on. Both apps take a base URL and default to that address.
+  only (never Funnel). Access policy: members to the Mac on TCP 443 only.
+  Tailnet Lock on, signing devices the Mac and iPad; a new device must be
+  signed on the Mac (`tailscale lock sign`). Disablement secrets in 1Password.
+  Both apps take a base URL and default to that address.
   Chosen over pushing data to a cloud host: no code, nothing leaves the house.
 - Check: `curl` from the iPad or phone on Wi-Fi returns today's data.
 
