@@ -42,6 +42,13 @@ uv run pvs-pge          # PG&E statement PDFs in PGE_DIR to CSV
 
 Both include `faces`, the panel serial to roof face map.
 
+## Remote access
+
+Away from home the apps reach the API through [Tailscale](https://tailscale.com),
+with no router port forward. `tailscale serve --bg 8080` on the Mac gives
+`pvs-serve` an HTTPS `ts.net` address that only the tailnet can reach. The
+tailnet access policy allows only TCP 443 to the Mac.
+
 ## Docs
 
 - [docs/PLAN.md](docs/PLAN.md) - incremental plan
