@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             MaterialTheme(colorScheme = dynamicDarkColorScheme(LocalContext.current)) {
-                Scaffold { padding -> SolarScreen(model, padding, onHostSaved = { lifecycleScope.launch { model.refresh() } }) }
+                Scaffold { padding -> SolarScreen(model, padding, onServerSaved = { lifecycleScope.launch { model.refresh() } }) }
             }
         }
     }

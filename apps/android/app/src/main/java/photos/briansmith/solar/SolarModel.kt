@@ -17,8 +17,12 @@ import java.time.LocalDate
  * state, so the screen redraws when they change.
  */
 class SolarModel(private val prefs: SharedPreferences) {
-    /** Starts as solar.host from local.properties; editable, as Bonjour can rename the Mac. */
-    var host by mutableStateOf(prefs.getString(HOST_KEY, null) ?: BuildConfig.SOLAR_HOST)
+    /**
+     * Base URL of pvs-serve, e.g. https://solar.tailnet.ts.net (Tailscale) or
+     * http://Your-Mac.local:8080 (home LAN). Starts as solar.server from
+     * local.properties; editable in the app.
+     */
+    var server by mutableStateOf(prefs.getString(SERVER_KEY, null) ?: BuildConfig.SOLAR_SERVER)
         private set
     var latest by mutableStateOf<Latest?>(null)
         private set
@@ -27,9 +31,9 @@ class SolarModel(private val prefs: SharedPreferences) {
     var error by mutableStateOf<String?>(null)
         private set
 
-    fun updateHost(value: String) {
-        host = value.trim()
-        prefs.edit().putString(HOST_KEY, host).apply()
+    fun updateServer(value: String) {
+        server = value.trim()
+        prefs.edit().putString(SERVER_KEY, server).apply()
     }
 
     suspend fun refresh() {
@@ -47,7 +51,7 @@ class SolarModel(private val prefs: SharedPreferences) {
 
     /** Network on the IO pool; the state above is set back on the main thread. */
     private suspend fun get(path: String): String = withContext(Dispatchers.IO) {
-        val connection = URI("http://$host:8080/api/$path").toURL().openConnection() as HttpURLConnection
+        val connection = URI(apiUrl(server, path)).toURL().openConnection() as HttpURLConnection
         connection.connectTimeout = 10_000
         connection.readTimeout = 10_000
         try {
@@ -58,6 +62,10 @@ class SolarModel(private val prefs: SharedPreferences) {
     }
 
     private companion object {
-        const val HOST_KEY = "host"
+        // A new key: the old "host" key held a bare hostname, not a URL.
+        const val SERVER_KEY = "server"
     }
 }
+
+/** The API path under a base URL; a trailing slash on the base is allowed. */
+fun apiUrl(server: String, path: String): String = "${server.trimEnd('/')}/api/$path"

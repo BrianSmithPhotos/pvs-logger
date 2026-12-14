@@ -5,8 +5,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// The default server host lives in local.properties (gitignored), like the
-// Apple app's Local.xcconfig, so the Mac's name stays off GitHub.
+// The default server URL lives in local.properties (gitignored), like the
+// Apple app's Local.xcconfig, so the Mac and tailnet names stay off GitHub.
 val localProperties = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.reader()?.use(::load)
 }
@@ -23,7 +23,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1"
-        buildConfigField("String", "SOLAR_HOST", "\"${localProperties.getProperty("solar.host", "")}\"")
+        buildConfigField("String", "SOLAR_SERVER", "\"${localProperties.getProperty("solar.server", "")}\"")
     }
 
     buildFeatures {

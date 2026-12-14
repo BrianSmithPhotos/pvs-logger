@@ -11,9 +11,11 @@ Needs the Android SDK with platform 37.2 and a JDK: with no system Java, use
 Android Studio's (`JAVA_HOME=/Applications/Android\ Studio.app/Contents/jbr/Contents/Home`).
 Release is signed with the local debug key, for USB installs only.
 
-`local.properties` (gitignored) holds the SDK path and the default server:
+`local.properties` (gitignored) holds the SDK path and the default server
+base URL (the app adds `/api`; editable in the app):
 
-    solar.host=Your-Mac.local
+    solar.server=https://your-mac.your-tailnet.ts.net    # via Tailscale, anywhere
+    # solar.server=http://Your-Mac.local:8080            # home LAN only
 
 ## Live test
 
@@ -27,3 +29,6 @@ Release is signed with the local debug key, for USB installs only.
 
 Android 17 asks for "Nearby devices" (`ACCESS_LOCAL_NETWORK`) before any
 home-network connection, `.local` names included.
+
+Away from home the phone reaches the Mac through Tailscale: `tailscale serve`
+on the Mac gives pvs-serve an HTTPS `ts.net` address, open only to the tailnet.

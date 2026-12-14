@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import java.time.Instant
@@ -34,13 +35,13 @@ import kotlin.math.abs
 private val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
 
 @Composable
-fun SolarScreen(model: SolarModel, padding: PaddingValues, onHostSaved: () -> Unit) {
+fun SolarScreen(model: SolarModel, padding: PaddingValues, onServerSaved: () -> Unit) {
     Column(
         Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Header(model, onHostSaved)
-        model.error?.let { Text("${model.host}: $it", color = MaterialTheme.colorScheme.error) }
+        Header(model, onServerSaved)
+        model.error?.let { Text("${model.server}: $it", color = MaterialTheme.colorScheme.error) }
         model.latest?.system?.let { NowTiles(it) }
         model.today?.let { day ->
             TodayTotals(day)
@@ -51,16 +52,21 @@ fun SolarScreen(model: SolarModel, padding: PaddingValues, onHostSaved: () -> Un
     }
 }
 
-/** Title, plus the server host as a button that opens the server editor. */
+/** Title, plus the server's hostname as a button that opens the server editor. */
 @Composable
-private fun Header(model: SolarModel, onHostSaved: () -> Unit) {
+private fun Header(model: SolarModel, onServerSaved: () -> Unit) {
     var editing by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text("Solar", style = MaterialTheme.typography.headlineMedium)
-        TextButton(onClick = { editing = true }) { Text(model.host.ifEmpty { "Set server" }) }
+        TextButton(onClick = { editing = true }) { Text(serverLabel(model.server)) }
     }
-    if (editing) ServerDialog(model.host, onSave = { model.updateHost(it); editing = false; onHostSaved() }, onDismiss = { editing = false })
+    if (editing) ServerDialog(model.server, onSave = { model.updateServer(it); editing = false; onServerSaved() }, onDismiss = { editing = false })
 }
+
+/** Short label: the first part of the hostname, so a long ts.net URL fits the header. */
+fun serverLabel(server: String): String =
+    server.substringAfter("://").substringBefore('/').substringBefore(':').substringBefore('.')
+        .ifEmpty { "Set server" }
 
 @Composable
 private fun ServerDialog(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
@@ -71,10 +77,16 @@ private fun ServerDialog(current: String, onSave: (String) -> Unit, onDismiss: (
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    draft, { draft = it }, singleLine = true, placeholder = { Text("Your-Mac.local") },
-                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
+                    draft, { draft = it }, singleLine = true, placeholder = { Text("https://solar.tailnet.ts.net") },
+                    // Explicitly no capitalization: the server path is case-sensitive.
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.None,
+                        autoCorrectEnabled = false,
+                        keyboardType = KeyboardType.Uri,
+                    ),
                 )
-                Text("The Mac's Local hostname, from System Settings > General > Sharing.",
+                Text("Base URL only; the app adds /api. Tailscale: https://<mac>.<tailnet>.ts.net. " +
+                    "Home LAN: http://<mac>.local:8080.",
                     style = MaterialTheme.typography.bodySmall)
             }
         },
