@@ -49,13 +49,14 @@ struct ContentView: View {
                     }
                     if dayView == .graph, let day = model.today {
                         VStack(alignment: .leading, spacing: 8) {
-                            PowerChart(rows: day.system)
+                            PowerChart(rows: day.system, domain: ChartAxes.day(of: day.sun.noon))
                             // Proven on 2026-12-11: the grid meter posts a reading every 5 min, about 5 min late.
                             Text("Grid totals come from the meter and can lag up to 10 minutes.")
                                 .font(.caption2).foregroundStyle(Palette.muted)
                         }
                         .card()
-                        FaceChart(points: day.faceCurves, panelCounts: day.panelCounts).card()
+                        FaceChart(points: day.faceCurves, panelCounts: day.panelCounts,
+                                  domain: ChartAxes.day(of: day.sun.noon)).card()
                     }
                 }
                 .padding()

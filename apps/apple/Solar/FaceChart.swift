@@ -5,6 +5,7 @@ import SwiftUI
 struct FaceChart: View {
     let points: [FacePoint]
     let panelCounts: [String: Int]
+    let domain: ClosedRange<Date>
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -18,6 +19,17 @@ struct FaceChart: View {
                 ChartLegend(keys: [("South", Color.orange), ("West", .purple), ("North", .teal)]
                     .map { .init(name: "\($0.0) (\(panelCounts[$0.0] ?? 0))", color: $0.1, mark: .line) })
             }
+            .chartYAxis {
+                AxisMarks(position: .leading) { value in
+                    AxisGridLine()
+                    AxisValueLabel { Text("\(value.as(Double.self) ?? 0, format: .number) W").frame(width: ChartAxes.labelWidth, alignment: .trailing) }
+                }
+                // No right-hand axis here: blank labels of the same width as the power chart's kWh ones.
+                AxisMarks(position: .trailing) { _ in
+                    AxisValueLabel { Color.clear.frame(width: ChartAxes.labelWidth, height: 1) }
+                }
+            }
+            .dayXAxis(domain)
             .frame(height: 200)
         }
     }

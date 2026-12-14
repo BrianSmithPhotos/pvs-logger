@@ -27,3 +27,14 @@ struct PanelTextTests {
         #expect(PanelText.highLow([]) == nil)
     }
 }
+
+struct ChartAxesTests {
+    @Test func dayRunsMidnightToMidnight() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        let noon = try Date("2026-12-14T12:00:00-08:00", strategy: .iso8601)
+        let day = ChartAxes.day(of: noon, calendar: calendar)
+        #expect(day.lowerBound == (try Date("2026-12-14T00:00:00-08:00", strategy: .iso8601)))
+        #expect(day.upperBound == (try Date("2026-12-15T00:00:00-08:00", strategy: .iso8601)))
+    }
+}

@@ -9,6 +9,7 @@ import SwiftUI
 /// stay visible where generation covers them.
 struct PowerChart: View {
     let rows: [SystemRow]
+    let domain: ClosedRange<Date>
 
     var body: some View {
         let scale = kwhScale
@@ -40,13 +41,14 @@ struct PowerChart: View {
         .chartYAxis {
             AxisMarks(position: .leading) { value in
                 AxisGridLine()
-                AxisValueLabel { Text("\(value.as(Double.self) ?? 0, format: .number) kW") }
+                AxisValueLabel { Text("\(value.as(Double.self) ?? 0, format: .number) kW").frame(width: ChartAxes.labelWidth, alignment: .trailing) }
             }
             AxisMarks(position: .trailing, values: kwhTicks.map { $0 * scale }) { value in
                 AxisTick()
-                AxisValueLabel { Text("\((value.as(Double.self) ?? 0) / scale, format: .number) kWh") }
+                AxisValueLabel { Text("\((value.as(Double.self) ?? 0) / scale, format: .number) kWh").frame(width: ChartAxes.labelWidth, alignment: .leading) }
             }
         }
+        .dayXAxis(domain)
         .frame(height: 260)
     }
 
