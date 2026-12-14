@@ -2,14 +2,26 @@ import Charts
 import SwiftUI
 
 struct ContentView: View {
+    enum DayView: String, CaseIterable { case clock = "Clock", graph = "Graph" }
+
     let model: SolarModel
     @State private var editingServer = false
+    @AppStorage("dayView") private var dayView = DayView.clock
 
     var body: some View {
         NavigationStack {
             dashboard
                 .toolbar {
-                    Button("Server", systemImage: "server.rack") { editingServer = true }
+                    // In the toolbar, not the panel, so it stays put when Graph hides the panel.
+                    ToolbarItem(placement: .principal) {
+                        Picker("View", selection: $dayView) {
+                            ForEach(DayView.allCases, id: \.self) { Text($0.rawValue) }
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                    ToolbarItem {
+                        Button("Server", systemImage: "server.rack") { editingServer = true }
+                    }
                 }
                 .sheet(isPresented: $editingServer) { ServerSheet(model: model) }
         }
@@ -23,7 +35,7 @@ struct ContentView: View {
                     if let error = model.error {
                         Text("\(model.server): \(error)").foregroundStyle(.red)
                     }
-                    if let clock = model.clock {
+                    if dayView == .clock, let clock = model.clock {
                         let layout = geo.size.width > geo.size.height
                             ? AnyLayout(HStackLayout(alignment: .top, spacing: 24))
                             : AnyLayout(VStackLayout(spacing: 24))
@@ -35,12 +47,15 @@ struct ContentView: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    if let day = model.today {
-                        PowerChart(rows: day.system)
-                        // Proven on 2026-12-11: the grid meter posts a reading every 5 min, about 5 min late.
-                        Text("Grid totals come from the meter and can lag up to 10 minutes.")
-                            .font(.caption2).foregroundStyle(Palette.muted)
-                        FaceChart(points: day.faceCurves, panelCounts: day.panelCounts)
+                    if dayView == .graph, let day = model.today {
+                        VStack(alignment: .leading, spacing: 8) {
+                            PowerChart(rows: day.system)
+                            // Proven on 2026-12-11: the grid meter posts a reading every 5 min, about 5 min late.
+                            Text("Grid totals come from the meter and can lag up to 10 minutes.")
+                                .font(.caption2).foregroundStyle(Palette.muted)
+                        }
+                        .card()
+                        FaceChart(points: day.faceCurves, panelCounts: day.panelCounts).card()
                     }
                 }
                 .padding()
