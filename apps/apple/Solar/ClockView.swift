@@ -1,0 +1,125 @@
+import SwiftUI
+
+/// Design colours from DESIGN.md.
+enum Palette {
+    static let base = Color(red: 0x0C / 255, green: 0x10 / 255, blue: 0x16 / 255)
+    static let text = Color(red: 0xEC / 255, green: 0xE8 / 255, blue: 0xDF / 255)
+    static let muted = Color(red: 0x9A / 255, green: 0xA1 / 255, blue: 0xAC / 255)
+    static let usage = Color(red: 0x3A / 255, green: 0x86 / 255, blue: 0xF7 / 255)
+    static let faces: [String: Color] = [
+        "South": Color(red: 0xF0 / 255, green: 0x93 / 255, blue: 0x43 / 255),
+        "West": Color(red: 0xBB / 255, green: 0x3F / 255, blue: 0xD9 / 255),
+        "North": Color(red: 0x57 / 255, green: 0xC0 / 255, blue: 0xCD / 255),
+    ]
+}
+
+/// The Day clock core: daylight wedge, hour ticks, usage and solar bars,
+/// horizon, hour labels and the now hand. Drawn in design units (clock
+/// radius 380) scaled to fit, so the geometry matches DESIGN.md exactly.
+struct ClockView: View {
+    let day: ClockDay
+    var now: Date = .now
+
+    private typealias R = ClockGeometry.Radius
+    private static let designRadius: CGFloat = 380
+
+    var body: some View {
+        Canvas { context, size in
+            let scale = min(size.width, size.height) / 2 / Self.designRadius
+            let centre = CGPoint(x: size.width / 2, y: size.height / 2)
+            let ring = Ring(centre: centre, scale: scale)
+            drawDaylight(context, ring)
+            drawTicks(context, ring)
+            drawUsage(context, ring)
+            drawSolar(context, ring)
+            context.stroke(ring.circle(R.horizon), with: .color(.white.opacity(0.14)), lineWidth: 1)
+            drawHourLabels(context, ring)
+            drawNowHand(context, ring)
+        }
+        .aspectRatio(1, contentMode: .fit)
+    }
+
+    private var isToday: Bool { Calendar.current.isDate(now, inSameDayAs: day.sun.noon) }
+
+    private func drawDaylight(_ context: GraphicsContext, _ ring: Ring) {
+        let hours = ClockGeometry.hour(of: day.sun.sunrise)...ClockGeometry.hour(of: day.sun.sunset)
+        context.fill(ring.sector(hours, R.centre, R.barsOuter), with: .color(.white.opacity(0.05)))
+    }
+
+    private func drawTicks(_ context: GraphicsContext, _ ring: Ring) {
+        var ticks = Path()
+        for h in 0..<24 {
+            ticks.move(to: ring.point(R.ticksInner, Double(h)))
+            ticks.addLine(to: ring.point(R.ticksOuter, Double(h)))
+        }
+        context.stroke(ticks, with: .color(Palette.muted.opacity(0.6)), lineWidth: 1)
+    }
+
+    private func drawUsage(_ context: GraphicsContext, _ ring: Ring) {
+        for (i, kW) in day.usageKw.enumerated() {
+            guard let kW, kW > 0 else { continue }
+            let bar = ClockGeometry.usageBar(kW: kW)
+            let hours = ClockGeometry.binHours(i)
+            context.fill(ring.sector(hours, bar.inner, bar.outer), with: .color(Palette.usage))
+            if bar.clipped {  // a bright cap shows the bar ran past the scale
+                context.fill(ring.sector(hours, R.centre - 3, R.centre), with: .color(Palette.text))
+            }
+        }
+    }
+
+    private func drawSolar(_ context: GraphicsContext, _ ring: Ring) {
+        for i in 0..<ClockGeometry.binCount {
+            let hours = ClockGeometry.binHours(i)
+            for (face, seg) in zip(ClockDay.faces, ClockGeometry.solarStack(kW: day.solar(bin: i)))
+            where seg.outer > seg.inner {
+                context.fill(ring.sector(hours, seg.inner, seg.outer), with: .color(Palette.faces[face]!))
+            }
+        }
+    }
+
+    private func drawHourLabels(_ context: GraphicsContext, _ ring: Ring) {
+        // 6am and 6pm sit at the sides, so anchor them inward to stay inside the frame.
+        let labels: [(String, Double, UnitPoint)] = [
+            ("noon", 12, .center), ("6pm", 18, .trailing), ("12am", 0, .center), ("6am", 6, .leading),
+        ]
+        for (text, hour, anchor) in labels {
+            let label = Text(text).font(.system(size: 14 * ring.scale)).foregroundStyle(Palette.muted)
+            context.draw(label, at: ring.point(R.hourLabel, hour), anchor: anchor)
+        }
+    }
+
+    private func drawNowHand(_ context: GraphicsContext, _ ring: Ring) {
+        guard isToday else { return }
+        let hour = ClockGeometry.hour(of: now)
+        var hand = Path()
+        hand.move(to: ring.point(R.centre, hour))
+        hand.addLine(to: ring.point(314, hour))
+        context.stroke(hand, with: .color(Palette.text), lineWidth: 1.5)
+    }
+}
+
+/// Converts design radii to view points around the clock centre.
+private struct Ring {
+    let centre: CGPoint
+    let scale: CGFloat
+
+    func point(_ radius: CGFloat, _ hour: Double) -> CGPoint {
+        ClockGeometry.point(centre: centre, radius: radius * scale, hour: hour)
+    }
+
+    func circle(_ radius: CGFloat) -> Path {
+        let r = radius * scale
+        return Path(ellipseIn: CGRect(x: centre.x - r, y: centre.y - r, width: 2 * r, height: 2 * r))
+    }
+
+    /// Ring segment between two radii over a span of hours, traced through
+    /// points along each arc (one per 3 minutes) so it shares the tested geometry.
+    func sector(_ hours: ClosedRange<Double>, _ inner: CGFloat, _ outer: CGFloat) -> Path {
+        let steps = max(2, Int((hours.upperBound - hours.lowerBound) * 20))
+        let along = (0...steps).map { hours.lowerBound + (hours.upperBound - hours.lowerBound) * Double($0) / Double(steps) }
+        var path = Path()
+        path.addLines(along.map { point(outer, $0) } + along.reversed().map { point(inner, $0) })
+        path.closeSubpath()
+        return path
+    }
+}

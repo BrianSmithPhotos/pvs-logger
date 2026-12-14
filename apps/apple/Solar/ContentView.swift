@@ -21,6 +21,16 @@ struct ContentView: View {
                 if let error = model.error {
                     Text("\(model.server): \(error)").foregroundStyle(.red)
                 }
+                if let clock = model.clock {
+                    // TimelineView redraws the now hand each minute between fetches.
+                    TimelineView(.everyMinute) { timeline in
+                        ClockView(day: clock, now: timeline.date)
+                    }
+                    .frame(maxWidth: 640)
+                    .padding()
+                    .background(Palette.base, in: .rect(cornerRadius: 24))
+                    .frame(maxWidth: .infinity)
+                }
                 if let system = model.latest?.system {
                     NowTiles(system: system)
                 }

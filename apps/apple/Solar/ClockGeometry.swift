@@ -24,6 +24,8 @@ enum ClockGeometry {
 
     /// One shared scale for usage and solar, so equal bar lengths mean equal kW.
     static let pointsPerKW: CGFloat = 31
+    /// Half-hour bins in a day, as /api/clock sends them.
+    static let binCount = 48
     /// Gap trimmed from each side of a half-hour bar, in hours.
     static let binGap = 0.07
 

@@ -14,17 +14,21 @@ final class SolarModel {
 
     var latest: Latest?
     var today: Day?
+    var clock: ClockDay?
     var error: String?
 
     /// YYYY-MM-DD in local time; the default ISO 8601 style is GMT, which is tomorrow after 4pm here.
     private static let localDay = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
 
-    private let decoder: JSONDecoder = {
+    private let decoder = SolarModel.makeDecoder()
+
+    /// Decoder for pvs-serve JSON; static so tests decode exactly as the app does.
+    nonisolated static func makeDecoder() -> JSONDecoder {
         let d = JSONDecoder()
         d.keyDecodingStrategy = .convertFromSnakeCase
         d.dateDecodingStrategy = .iso8601   // server sends local time with offset, no fractions
         return d
-    }()
+    }
 
     /// Refresh now and then every minute, matching the logger's poll rate.
     func run() async {
@@ -36,8 +40,10 @@ final class SolarModel {
 
     func refresh() async {
         do {
+            let date = Date.now.formatted(Self.localDay)
             latest = try await fetch("latest")
-            today = try await fetch("day/" + Date.now.formatted(Self.localDay))
+            today = try await fetch("day/" + date)
+            clock = try await fetch("clock/" + date)
             error = nil
         } catch {
             self.error = error.localizedDescription
