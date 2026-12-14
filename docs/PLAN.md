@@ -115,7 +115,7 @@ and Inter, bundled with their licences.
    out once: half-hour usage and per-face solar bins, produced kWh per face,
    used, from and to grid kWh, self-use %, hourly cloud and temperature,
    solar radiation now, sunrise/sunset with compass direction, highest sun,
-   today's and the 21 June sun paths. Past data only, no forecast yet.
+   today's sun path. Past data only, no forecast yet.
    Check: today's used and grid kWh match the app's current tiles; the
    bins add up to the day's kWh.
 2. Apple: clock geometry as pure functions, plus a Swift test target.

@@ -16,8 +16,7 @@ struct ClockDayTests {
       "sun": {"sunrise": "2026-12-14T07:00:00-08:00", "noon": "2026-12-14T12:00:00-08:00",
               "sunset": "2026-12-14T17:00:00-08:00", "sunrise_azimuth": 120, "sunrise_compass": "ESE",
               "sunset_azimuth": 240, "sunset_compass": "WSW", "noon_elevation": 30.0,
-              "path": [{"timestamp": "2026-12-14T12:00:00-08:00", "elevation": 30.0, "azimuth": 180.0}]},
-      "june_path": [{"timestamp": "2026-06-21T13:00:00-07:00", "elevation": 75.0, "azimuth": 180.0}]
+              "path": [{"timestamp": "2026-12-14T12:00:00-08:00", "elevation": 30.0, "azimuth": 180.0}]}
     }
     """
 
@@ -40,6 +39,5 @@ struct ClockDayTests {
     @Test func decodesWeatherAndSun() {
         #expect(day.weather[0].ghiWm2 == 501)
         #expect(day.sun.noonElevation == 30)
-        #expect(day.junePath[0].elevation == 75)
     }
 }

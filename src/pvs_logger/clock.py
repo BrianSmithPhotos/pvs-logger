@@ -95,5 +95,4 @@ def clock(d: date, rows: dict[str, list[dict]], faces: dict[str, str]) -> dict:
         "totals": totals,
         "weather": hourly_weather(rows["weather"]),
         "sun": day_sun(d),
-        "june_path": day_sun(date(d.year, 6, 21))["path"],
     }

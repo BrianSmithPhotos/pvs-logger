@@ -14,8 +14,6 @@ enum ClockGeometry {
         static let horizon: CGFloat = 220
         static let solarInner: CGFloat = 222 // solar bars grow outward from here
         static let barsOuter: CGFloat = 300  // end of the bar area and daylight wedge
-        static let peakInner: CGFloat = 306
-        static let peakOuter: CGFloat = 312
         static let cloudInner: CGFloat = 318
         static let cloudOuter: CGFloat = 326
         static let temperature: CGFloat = 342
@@ -65,6 +63,28 @@ enum ClockGeometry {
     /// Sun path: on the horizon at sunrise and sunset, 90 degrees at the bar area's edge.
     static func sunRadius(elevation: Double) -> CGFloat {
         Radius.horizon + CGFloat(max(0, elevation) / 90) * (Radius.barsOuter - Radius.horizon)
+    }
+
+    /// 16-point compass name, e.g. 119 -> ESE; matches the server's sun.compass.
+    static func compass(_ degrees: Double) -> String {
+        let points = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+                      "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
+        return points[Int((degrees / 22.5).rounded()) % 16]
+    }
+
+    /// Linear interpolation of a value at `hour` from points sorted by hour.
+    /// The sun path comes in 15-min steps; this places the sun between them,
+    /// so the sun marker sits on the now hand. nil outside the points.
+    static func interpolate(_ points: [(hour: Double, value: Double)], at hour: Double) -> Double? {
+        guard let i = points.firstIndex(where: { $0.hour >= hour }) else { return nil }
+        if points[i].hour == hour { return points[i].value }
+        guard i > 0 else { return nil }
+        let (a, b) = (points[i - 1], points[i])
+        return a.value + (b.value - a.value) * (hour - a.hour) / (b.hour - a.hour)
+    }
+
+    static func fahrenheit(_ celsius: Double) -> Int {
+        Int((celsius * 9 / 5 + 32).rounded())
     }
 
     /// Hours since local midnight, e.g. 13:30 -> 13.5.

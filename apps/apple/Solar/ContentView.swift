@@ -24,7 +24,7 @@ struct ContentView: View {
                 if let clock = model.clock {
                     // TimelineView redraws the now hand each minute between fetches.
                     TimelineView(.everyMinute) { timeline in
-                        ClockView(day: clock, now: timeline.date)
+                        ClockView(day: clock, now: timeline.date, netKw: model.latest?.system?.netP)
                     }
                     .frame(maxWidth: 640)
                     .padding()

@@ -8,7 +8,6 @@ struct ClockDay: Decodable {
     let totals: ClockTotals
     let weather: [HourWeather]
     let sun: Sun
-    let junePath: [SunPoint]
 
     /// Faces in stacking order, from the horizon out.
     static let faces = ["South", "West", "North"]

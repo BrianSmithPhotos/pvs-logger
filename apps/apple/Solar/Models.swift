@@ -38,6 +38,10 @@ struct Sun: Decodable {
     let sunrise: Date
     let noon: Date
     let sunset: Date
+    let sunriseAzimuth: Double
+    let sunriseCompass: String  // e.g. ESE
+    let sunsetAzimuth: Double
+    let sunsetCompass: String
     let noonElevation: Double
     let path: [SunPoint]
 

@@ -41,20 +41,18 @@ Lengths below are in px for a 760 px clock. Scale them by `s = size / 760`. `c` 
 | 128–134 | Hour ticks |
 | 120–300 | Daylight wedge, sunrise to sunset, white at 5% opacity |
 | down from 218 | **Usage bars, growing inward**, 31 px per kW (scale decided below) |
-| 220 | Horizon / baseline ring, white at 14% |
+| 220 | Horizon / baseline ring, white at 45%, 2 px (firm, so bars and the sun path visibly start on it) |
 | up from 222 | **Solar bars, growing outward**, stacked South, then West, then North, 31 px per kW |
-| 306–312 | Peak-price arc, 16:00–21:00, text colour at 55% |
 | 318–326 | Cloud ring: one segment per hour, opacity `0.15 + 0.75 × cloud fraction` |
 | 342 | Temperature every 3 h, 12 px |
 | 368 | Hour labels 12am / 6am / noon / 6pm, 14 px. 6am is left-aligned, 6pm right-aligned |
 
 - **Now:** a hand from r 120 to r 314 at the current time. Solar bars after now are forecast, drawn at 30% opacity. No usage bars after now.
-- **Sunrise and sunset:** dashed orange lines (70%) from r 120 to r 304 at each time. Label each about 0.55 h outside the wedge at r ≈ 245 with the time and compass direction ("Sunrise 7:18 / 119° ESE"). On the phone, shorten to "7:18 / ESE".
+- **Sunrise and sunset:** dashed orange lines (70%) from r 120 to r 304 at each time. Label each about 0.55 h outside the wedge, starting just beyond the horizon (r 228) and running outward, with the time and compass direction ("Sunrise 7:18 / 119° ESE"). On the phone, shorten to "7:18 / ESE".
 - **Sun path:** radius = `220 + max(0, elevation)/90 × 80`. The sun sits on the horizon ring at sunrise and sunset, and 90° is the outer edge of the bar area.
-  - Today's path: solid white, 1.6 px, with a dark outline (`#0C1016` at 55%, 5 px) under it.
+  - Today's path: thin solid white at 80%, 1 px, so it does not distract where it crosses the solar bars.
   - Peak label "29° high", drawn about 17 px inside the arc with a dark outline behind the text.
-  - 21 June path: dashed white at 35%, labelled "Jun 75°".
-  - Sun marker: an orange dot on today's arc at the current time.
+  - Sun marker: a small sun-yellow dot (`#FFD23F`, radius 6, thin white edge) on today's arc at the current time, yellower than the South face's orange.
 - **Small clocks (week and month):** same geometry with no outer rings, labels or sun path.
 
 ### Decided: one shared scale, horizon at r 220
@@ -79,7 +77,7 @@ with a small marker.
 2. **Produced** card: total kWh, "+x kWh forecast", a split bar for South/West/North, and kWh for each group.
 3. Three cards in a row: **Used** kWh, **Self-use** % (share of usage supplied directly by solar, i.e. the sum over bins of min(solar, usage) divided by usage), and **From grid** kWh.
 4. Weather card: current temperature and conditions, high/low, daylight length, "Sun highest 29° at 12:04", solar radiation now (W/m², kept for a later panel-efficiency study), and tomorrow's conditions with an estimated solar kWh.
-5. Legend: South 0.9 kW, West 0.9 kW, North 1.2 kW, home usage, peak 4–9pm, cloud cover, sun height.
+5. Legend: South 0.9 kW, West 0.9 kW, North 1.2 kW, home usage, cloud cover, sun height. (No peak-price arc: dropped as clutter.)
 
 ## Colours
 
@@ -107,5 +105,5 @@ These are the existing app colours.
 - **Solar per roof face:** add up each face's inverters. South is 3 × 300 W, West 3 × 300 W, North 4 × 300 W (North produces very little in winter).
 - **Home usage:** kW from the meter, plus running kWh totals.
 - **Weather from open-meteo:** hourly `cloud_cover` and `temperature_2m` for the outer rings, and daily high/low. The hourly sunlight forecast (`shortwave_radiation` or `global_tilted_irradiance`) can drive the faint forecast bars after now.
-- **Sun:** sunrise, sunset, azimuth and elevation from `astral`, using the house coordinates (`WEATHER_LAT`, `WEATHER_LON` in `.env`). The path is sampled every 10 minutes. Also compute the 21 June path.
+- **Sun:** sunrise, sunset, azimuth and elevation from `astral`, using the house coordinates (`WEATHER_LAT`, `WEATHER_LON` in `.env`). The path is sampled every 10 minutes.
 - **Rate plan:** PG&E time-of-use, peak 16:00–21:00 every day.

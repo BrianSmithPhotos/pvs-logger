@@ -58,6 +58,26 @@ struct ClockGeometryTests {
         #expect(ClockGeometry.sunRadius(elevation: 90) == 300)
     }
 
+    @Test func compassNames() {
+        #expect(ClockGeometry.compass(119) == "ESE")
+        #expect(ClockGeometry.compass(241) == "WSW")
+        #expect(ClockGeometry.compass(213) == "SSW")
+        #expect(ClockGeometry.compass(355) == "N")  // wraps past 348.75
+    }
+
+    @Test func interpolatesBetweenPathPoints() {
+        let pts = [(hour: 12.0, value: 28.0), (hour: 12.25, value: 29.0)]
+        #expect(ClockGeometry.interpolate(pts, at: 12.125) == 28.5)
+        #expect(ClockGeometry.interpolate(pts, at: 12.25) == 29)
+        #expect(ClockGeometry.interpolate(pts, at: 11) == nil)
+        #expect(ClockGeometry.interpolate(pts, at: 13) == nil)
+    }
+
+    @Test func fahrenheitRounds() {
+        #expect(ClockGeometry.fahrenheit(12.6) == 55)
+        #expect(ClockGeometry.fahrenheit(0) == 32)
+    }
+
     @Test func hourOfDate() {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "America/Los_Angeles")!
