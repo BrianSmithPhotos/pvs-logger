@@ -101,9 +101,5 @@ fun ClockPainter.drawCentre(netKw: Double?) {
     text(if (exporting) "Exporting now" else "Importing now", 18, Palette.muted, Offset(c.x, c.y - 44 * s))
     text(value, 44, if (exporting) sunOrange else Palette.text, c)
     text(clockTime.format(now), 18, Palette.muted, Offset(c.x, c.y + 40 * s))
-    day.sun.position(now)?.let { text(sunNow(it), 14, Palette.sun, Offset(c.x, c.y + 66 * s)) }
+    day.sun.position(now)?.let { text(PanelText.sunNow(it), 14, Palette.sun, Offset(c.x, c.y + 66 * s)) }
 }
-
-/** "Sun 12° up, 181° S", as on the Apple app. */
-fun sunNow(sun: SunPoint): String =
-    "Sun ${sun.elevation.toInt()}° up, ${sun.azimuth.toInt()}° ${ClockGeometry.compass(sun.azimuth)}"

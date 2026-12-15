@@ -1,0 +1,170 @@
+package photos.briansmith.solar
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import photos.briansmith.solar.PanelText.kwh
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/*
+ * The Day cards, as the Apple app's DayPanel: produced, used / self-use / from grid,
+ * weather and legend. On a phone they stack under the clock, with the date above it.
+ */
+
+private val clockTime = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
+
+/** Weekday over the date, e.g. "Monday" / "December 14". */
+@Composable
+fun DayHeader(clock: ClockDay) {
+    val date = LocalDate.parse(clock.date)
+    Column {
+        Text(date.format(DateTimeFormatter.ofPattern("EEEE")), style = MaterialTheme.typography.bodyMedium, color = Palette.muted)
+        Text(date.format(DateTimeFormatter.ofPattern("MMMM d")), style = MaterialTheme.typography.headlineLarge, color = Palette.text)
+    }
+}
+
+@Composable
+fun DayCards(clock: ClockDay, weatherNow: WeatherRow?, panelCounts: Map<String, Int>) {
+    val totals = clock.totals
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Produced(totals)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Stat("Used", Palette.usage, kwh(totals.usedKwh), "kWh")
+            Stat("Self-use", Palette.text, totals.selfUsePct?.let { "%.0f".format(it) } ?: "-", "%")
+            Stat("From grid", Palette.muted, kwh(totals.fromGridKwh), "kWh", note = "To grid ${kwh(totals.toGridKwh)} kWh")
+        }
+        Weather(clock, weatherNow)
+        Legend(panelCounts)
+    }
+}
+
+@Composable
+private fun Produced(totals: ClockTotals) {
+    Card {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Muted("Produced", Modifier.alignByBaseline())
+            Big(kwh(totals.producedKwh), Modifier.alignByBaseline())
+            Muted("kWh", Modifier.alignByBaseline())
+        }
+        SplitBar(totals.faceKwh)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            ClockDay.FACES.forEach { Key(it, Palette.faces.getValue(it), kwh(totals.faceKwh[it] ?: 0.0)) }
+        }
+    }
+}
+
+/** South / West / North shares of the panels' kWh, as one rounded bar. */
+@Composable
+private fun SplitBar(faceKwh: Map<String, Double>) {
+    Row(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        for (face in ClockDay.FACES) {
+            val kWh = faceKwh[face] ?: 0.0
+            // weight() must be positive; a face with nothing yet takes no room.
+            if (kWh > 0) Box(Modifier.weight(kWh.toFloat()).fillMaxHeight().background(Palette.faces.getValue(face)))
+        }
+    }
+}
+
+@Composable
+private fun RowScope.Stat(title: String, color: Color, value: String, unit: String, note: String? = null) {
+    Card(Modifier.weight(1f), padding = 12) {
+        Key(title, color, null)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Big(value, Modifier.alignByBaseline())
+            Muted(unit, Modifier.alignByBaseline())
+        }
+        note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Palette.muted) }
+    }
+}
+
+@Composable
+private fun Weather(clock: ClockDay, now: WeatherRow?) {
+    val sun = clock.sun
+    val highLow = PanelText.highLow(clock.weather)?.let { (h, l) -> "H $h° L $l°" }
+    val summary = listOfNotNull(PanelText.conditions(now?.cloudPct, now?.precipMm), highLow)
+        .filter { it.isNotEmpty() }.joinToString(" · ")
+    Card {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Big(now?.tempC?.let { "${ClockGeometry.fahrenheit(it)}°F" } ?: "-", Modifier.alignByBaseline())
+            Muted(summary, Modifier.alignByBaseline())
+        }
+        Pair("Daylight ${PanelText.daylight(sun.sunrise, sun.sunset)}",
+            "Sun highest ${sun.noonElevation.toInt()}° at ${clockTime.format(sun.noon)}").let { SmallRow(it) }
+        // Kept for a later panel-efficiency study: what the panels could have had.
+        Pair("Solar radiation ${now?.ghiWm2?.let { "${it.toInt()} W/m²" } ?: "-"}",
+            sun.position(Instant.now())?.let(PanelText::sunNow) ?: "Sun down").let { SmallRow(it) }
+        Text("Weather data by Open-Meteo.com (CC BY 4.0)", style = MaterialTheme.typography.labelSmall, color = Palette.muted)
+    }
+}
+
+/** Face colours with each face's nameplate (300 W panels), then the clock's other marks; three a row. */
+@Composable
+private fun Legend(panelCounts: Map<String, Int>) {
+    val faces = ClockDay.FACES.map { "$it ${kwh((panelCounts[it] ?: 0) * 0.3)} kW" to Palette.faces.getValue(it) }
+    val others = listOf("Home usage" to Palette.usage, "Cloud cover" to Palette.muted, "Sun height" to Palette.sun)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        (faces + others).chunked(3).forEach { row ->
+            Row {
+                row.forEach { (name, color) -> Box(Modifier.weight(1f)) { Key(name, color, null) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmallRow(texts: Pair<String, String>) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(texts.first, style = MaterialTheme.typography.bodySmall, color = Palette.text)
+        Text(texts.second, style = MaterialTheme.typography.bodySmall, color = Palette.text)
+    }
+}
+
+/** Colour square, name, and an optional value. */
+@Composable
+private fun Key(name: String, color: Color, value: String?) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(10.dp).background(color, RoundedCornerShape(2.dp)))
+        Text(name, style = MaterialTheme.typography.bodySmall, color = Palette.muted)
+        value?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Palette.text) }
+    }
+}
+
+@Composable
+private fun Big(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier, style = MaterialTheme.typography.titleLarge, color = Palette.text)
+
+@Composable
+private fun Muted(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = Palette.muted)
+
+/** A design card: 18 dp rounded, on the theme's raised surface (Android has no Liquid Glass). */
+@Composable
+private fun Card(modifier: Modifier = Modifier, padding: Int = 16, content: @Composable ColumnScope.() -> Unit) {
+    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.padding(padding.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    }
+}
