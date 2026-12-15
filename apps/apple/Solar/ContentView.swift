@@ -11,6 +11,8 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             dashboard
+                // No title, so don't keep the empty large-title band under the toolbar (about 60 pt on iPad).
+                .toolbarTitleDisplayMode(.inline)
                 .toolbar {
                     // In the toolbar, not the panel, so it stays put when Graph hides the panel.
                     ToolbarItem(placement: .principal) {
@@ -36,11 +38,14 @@ struct ContentView: View {
                         Text("\(model.server): \(error)").foregroundStyle(.red)
                     }
                     if dayView == .clock, let clock = model.clock {
-                        let layout = geo.size.width > geo.size.height
+                        let landscape = geo.size.width > geo.size.height
+                        let layout = landscape
                             ? AnyLayout(HStackLayout(alignment: .top, spacing: 24))
                             : AnyLayout(VStackLayout(spacing: 24))
                         layout {
-                            clockDisc(clock)
+                            // Landscape: no taller than the screen (less the page padding), so it fits
+                            // without scrolling. Portrait stacks and scrolls, so width alone sets it.
+                            clockDisc(clock, maxSide: landscape ? geo.size.height - 32 : 720)
                             DayPanel(clock: clock, weatherNow: model.latest?.weather,
                                      panelCounts: model.today?.panelCounts ?? [:], now: .now)
                                 .frame(maxWidth: 460)
@@ -58,13 +63,13 @@ struct ContentView: View {
     }
 
     /// The clock on a round glass disc. TimelineView redraws the now hand each minute between fetches.
-    private func clockDisc(_ clock: ClockDay) -> some View {
+    private func clockDisc(_ clock: ClockDay, maxSide: CGFloat) -> some View {
         TimelineView(.everyMinute) { timeline in
             ClockView(day: clock, now: timeline.date, netKw: model.latest?.system?.netP)
         }
         .padding(8)
         .glassEffect(.regular, in: .circle)
-        .frame(maxWidth: 720)
+        .frame(maxWidth: min(720, maxSide))
     }
 }
 
