@@ -3,6 +3,7 @@
 <data_dir>/system/<date>.csv  one row per poll: livedata and grid counters
 <data_dir>/panels/<date>.csv  one row per new microinverter report
 <data_dir>/weather/<date>.csv one row per finished 15-min weather slot
+<data_dir>/forecast/<date>.csv the latest forecast of that date's slots still to come
 """
 
 import asyncio
@@ -10,7 +11,7 @@ import csv
 import logging
 import os
 import time
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import aiohttp
@@ -110,9 +111,41 @@ class WeatherLogger:
         log.info("%d weather rows", len(rows))
 
 
+def write_rows(path: Path, columns: list[str], rows: list[dict]) -> None:
+    """Replace the file whole; the temp file and rename mean the server never reads half of it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(".tmp")
+    with temp.open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=columns)
+        writer.writeheader()
+        writer.writerows(rows)
+    temp.replace(path)
+
+
+class ForecastLogger:
+    """Fetch the forecast hourly and rewrite today's and tomorrow's files with the
+    slots still to come. Past slots are in weather/, as observed."""
+
+    def __init__(self, data_dir: Path) -> None:
+        self._folder = data_dir / "forecast"
+        self._next_fetch = 0.0
+
+    async def maybe_log(self, session: aiohttp.ClientSession) -> None:
+        if time.monotonic() < self._next_fetch:
+            return
+        self._next_fetch = time.monotonic() + weather.FORECAST_INTERVAL_S
+        rows = await weather.read_forecast_rows(session)
+        today = date.today()
+        for d in (today, today + timedelta(days=1)):
+            day_rows = [r for r in rows if r["timestamp"][:10] == str(d)]
+            write_rows(self._folder / f"{d}.csv", weather.COLUMNS, day_rows)
+        log.info("%d forecast rows", len(rows))
+
+
 async def run(data_dir: Path) -> None:
     panel_filter = panels.NewReportFilter(data_dir / "panels")
     weather_logger = WeatherLogger(data_dir)
+    forecast_logger = ForecastLogger(data_dir)
     async with aiohttp.ClientSession() as session:
         pvs = pvs_from_env(session)
         while True:
@@ -128,6 +161,10 @@ async def run(data_dir: Path) -> None:
                 await weather_logger.maybe_log(session)
             except (aiohttp.ClientError, TimeoutError, KeyError) as err:
                 log.warning("weather failed: %s", err)
+            try:
+                await forecast_logger.maybe_log(session)
+            except (aiohttp.ClientError, TimeoutError, KeyError) as err:
+                log.warning("forecast failed: %s", err)
             await asyncio.sleep(INTERVAL_S - (time.monotonic() - started))
 
 
