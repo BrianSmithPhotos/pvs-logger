@@ -152,7 +152,7 @@ class ClockPainter(
         // 6am and 6pm sit at the sides, so anchor them inward to stay inside the frame.
         val labels = listOf(Triple("noon", 12.0, 0.5f), Triple("6pm", 18.0, 1f), Triple("12am", 0.0, 0.5f), Triple("6am", 6.0, 0f))
         for ((label, hour, anchorX) in labels) {
-            text(label, 14, Palette.muted, ring.point(R.HOUR_LABEL, hour), anchorX)
+            text(label, 21, Palette.muted, ring.point(R.HOUR_LABEL, hour), anchorX)
         }
     }
 
@@ -166,13 +166,15 @@ class ClockPainter(
 
     /**
      * Draws [label] with its anchor point ([anchorX], [anchorY], 0-1 of its box) at [at].
-     * [size] is in design units; [halo] adds a dark glow, readable where text crosses bars.
+     * [size] is in design units (larger than the iPad's, as a phone's clock is small); [halo] adds a dark glow, readable where text crosses bars.
      */
     fun text(label: AnnotatedString, size: Int, color: Color, at: Offset,
              anchorX: Float = 0.5f, anchorY: Float = 0.5f, halo: Boolean = false) {
         val style = TextStyle(
             color = color,
             fontSize = (size * ring.scale).toSp(),
+            fontFamily = Typeface.inter,
+            fontFeatureSettings = Typeface.TABULAR,
             shadow = if (halo) Shadow(Palette.base, blurRadius = 3.dp.toPx()) else null,
         )
         val layout = measurer.measure(label, style)

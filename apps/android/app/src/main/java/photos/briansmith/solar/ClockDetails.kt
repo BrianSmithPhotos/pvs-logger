@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import java.time.ZoneId
@@ -47,8 +48,8 @@ fun ClockPainter.drawSunriseSunsetLabels() {
     )
     for (l in labels) {
         val at = ring.point(R.HORIZON + 8, l.hour)
-        text("${l.name} ${l.time}", 13, Palette.text, at, l.anchorX, anchorY = 1f, halo = true)
-        text("${l.azimuth.toInt()}° ${l.compass}", 11, Palette.muted, at, l.anchorX, anchorY = 0f, halo = true)
+        text("${l.name} ${l.time}", 15, Palette.text, at, l.anchorX, anchorY = 1f, halo = true)
+        text("${l.azimuth.toInt()}° ${l.compass}", 13, Palette.muted, at, l.anchorX, anchorY = 0f, halo = true)
     }
 }
 
@@ -68,7 +69,7 @@ fun ClockPainter.drawCloudRing() {
 fun ClockPainter.drawTemperatures() {
     for (w in day.weather.filter { it.hour % 3 == 1 }) {
         val c = w.tempC ?: continue
-        text("${ClockGeometry.fahrenheit(c)}°", 12, Palette.muted, ring.point(R.TEMPERATURE, w.hour + 0.5))
+        text("${ClockGeometry.fahrenheit(c)}°", 18, Palette.muted, ring.point(R.TEMPERATURE, w.hour + 0.5))
     }
 }
 
@@ -94,13 +95,13 @@ fun ClockPainter.drawCentre(netKw: Double?) {
     val c = ring.centre
     val s = ring.scale
     val value = buildAnnotatedString {
-        withStyle(SpanStyle(fontSize = (44 * s).toSp())) { append("%.2f".format(abs(netKw))) }
+        withStyle(SpanStyle(fontSize = (44 * s).toSp(), fontFamily = Typeface.grotesk, fontWeight = FontWeight.Medium)) { append("%.2f".format(abs(netKw))) }
         withStyle(SpanStyle(fontSize = (20 * s).toSp())) { append(" kW") }
     }
-    text(if (exporting) "Exporting now" else "Importing now", 14, Palette.muted, Offset(c.x, c.y - 42 * s))
+    text(if (exporting) "Exporting now" else "Importing now", 18, Palette.muted, Offset(c.x, c.y - 44 * s))
     text(value, 44, if (exporting) sunOrange else Palette.text, c)
-    text(clockTime.format(now), 14, Palette.muted, Offset(c.x, c.y + 34 * s))
-    day.sun.position(now)?.let { text(sunNow(it), 13, Palette.sun, Offset(c.x, c.y + 60 * s)) }
+    text(clockTime.format(now), 18, Palette.muted, Offset(c.x, c.y + 40 * s))
+    day.sun.position(now)?.let { text(sunNow(it), 14, Palette.sun, Offset(c.x, c.y + 66 * s)) }
 }
 
 /** "Sun 12° up, 181° S", as on the Apple app. */
