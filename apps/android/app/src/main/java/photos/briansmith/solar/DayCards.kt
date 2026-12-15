@@ -93,7 +93,7 @@ private fun SplitBar(faceKwh: Map<String, Double>) {
 }
 
 @Composable
-private fun RowScope.Stat(title: String, color: Color, value: String, unit: String, note: String? = null) {
+fun RowScope.Stat(title: String, color: Color, value: String, unit: String, note: String? = null) {
     Card(Modifier.weight(1f), padding = 12) {
         Key(title, color, null)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -151,7 +151,7 @@ private fun SmallRow(texts: Pair<String, String>) {
 
 /** Colour square, name, and an optional value. */
 @Composable
-private fun Key(name: String, color: Color, value: String?) {
+fun Key(name: String, color: Color, value: String?) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.size(10.dp).background(color, RoundedCornerShape(2.dp)))
         Text(name, style = MaterialTheme.typography.bodySmall, color = Palette.muted)
@@ -160,11 +160,11 @@ private fun Key(name: String, color: Color, value: String?) {
 }
 
 @Composable
-private fun Big(text: String, modifier: Modifier = Modifier) =
+fun Big(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = MaterialTheme.typography.titleLarge, color = Palette.text)
 
 @Composable
-private fun Muted(text: String, modifier: Modifier = Modifier) =
+fun Muted(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = Palette.muted)
 
 /** A design card: 18 dp rounded, on the theme's raised surface (Android has no Liquid Glass). */

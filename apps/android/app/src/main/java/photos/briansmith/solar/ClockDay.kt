@@ -10,6 +10,13 @@ data class ClockDay(
     val sun: Sun,
     val forecast: ClockForecast? = null,    // today only
 ) {
+    /** False for a day the logger did not run: no usage in any half hour. */
+    val hasData get() = usageKw.any { it != null }
+
+    /** Mean cloud cover over the hours with sunlight, for the day's weather word. */
+    val daylightCloud: Double?
+        get() = weather.filter { (it.ghiWm2 ?: 0.0) > 0 }.mapNotNull { it.cloudPct }.takeIf { it.isNotEmpty() }?.average()
+
     /** kW of each face in bin [index], in stacking order. */
     fun solar(bin: Int): List<Double> = FACES.map { solarKw[it]?.getOrNull(bin) ?: 0.0 }
 

@@ -12,6 +12,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,14 +28,40 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
+enum class Tab { Day, Week, Month }
+
 @Composable
 fun SolarScreen(model: SolarModel, padding: PaddingValues, onServerSaved: () -> Unit) {
+    var tab by rememberSaveable { mutableStateOf(Tab.Day) }
     Column(
         Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Header(model, onServerSaved)
+        Tabs(tab) { tab = it }
         model.error?.let { Text("${model.server}: $it", color = MaterialTheme.colorScheme.error) }
+        when (tab) {
+            Tab.Day -> DayScreen(model)
+            Tab.Week -> WeekScreen(model)
+            Tab.Month -> MonthScreen(model)
+        }
+    }
+}
+
+@Composable
+private fun Tabs(selected: Tab, onSelect: (Tab) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        Tab.entries.forEachIndexed { i, tab ->
+            SegmentedButton(selected == tab, { onSelect(tab) }, SegmentedButtonDefaults.itemShape(i, Tab.entries.size)) {
+                Text(tab.name)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayScreen(model: SolarModel) {
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         model.clock?.let { clock ->
             DayHeader(clock)
             ClockView(clock, model.latest?.system?.netP)

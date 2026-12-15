@@ -38,14 +38,17 @@ object Palette {
 
 /** Clock radius in design units; ClockGeometry's radii are in these units. */
 private const val DESIGN_RADIUS = 380f
+/** A compact clock ends just past the bars, as it has no rings or labels outside them. */
+private const val COMPACT_RADIUS = 320f
 
 /**
  * The Day clock: daylight wedge, ticks, usage and solar bars, horizon, cloud ring,
  * temperatures, sun path, labels, now hand and centre readout. [netKw] is grid
  * power now (+ importing, - exporting), shown in the centre on today's clock.
+ * [compact] draws only the wedge, bars, horizon and now hand, for Week and Month tiles.
  */
 @Composable
-fun ClockView(day: ClockDay, netKw: Double?, modifier: Modifier = Modifier) {
+fun ClockView(day: ClockDay, netKw: Double?, modifier: Modifier = Modifier, compact: Boolean = false) {
     val measurer = rememberTextMeasurer()
     // Ticks so the now hand and sun marker move between data refreshes.
     val now by produceState(Instant.now()) {
@@ -55,8 +58,8 @@ fun ClockView(day: ClockDay, netKw: Double?, modifier: Modifier = Modifier) {
         }
     }
     Canvas(modifier.fillMaxWidth().aspectRatio(1f)) {
-        val ring = ClockRing(center, size.minDimension / 2 / DESIGN_RADIUS)
-        ClockPainter(this, ring, day, now, measurer).draw(netKw)
+        val ring = ClockRing(center, size.minDimension / 2 / if (compact) COMPACT_RADIUS else DESIGN_RADIUS)
+        ClockPainter(this, ring, day, now, measurer).draw(netKw, compact)
     }
 }
 
@@ -96,16 +99,24 @@ class ClockPainter(
 ) : DrawScope by scope {
     val isToday = LocalDate.parse(day.date) == LocalDate.ofInstant(now, ZoneId.systemDefault())
 
-    fun draw(netKw: Double?) {
+    fun draw(netKw: Double?, compact: Boolean = false) {
         // Back to front: wedge and guide lines, bars, rings, then paths and labels on top.
         drawDaylight()
-        drawSunriseSunsetLines()
-        drawTicks()
+        if (!compact) {
+            drawSunriseSunsetLines()
+            drawTicks()
+        }
         drawUsage()
         drawSolar()
         drawForecastSolar()
         // A firm horizon: bars grow in and out of it, and the sun path starts and ends on it.
-        drawCircle(Color.White.copy(alpha = 0.45f), (R.HORIZON * ring.scale).toFloat(), ring.centre, style = Stroke(2 * ring.scale))
+        // At least one pixel, so it still shows on a small tile.
+        drawCircle(Color.White.copy(alpha = 0.45f), (R.HORIZON * ring.scale).toFloat(), ring.centre,
+            style = Stroke(maxOf(1f, 2 * ring.scale)))
+        if (compact) {
+            drawNowHand()
+            return
+        }
         drawCloudRing()
         drawTemperatures()
         drawSunPath()

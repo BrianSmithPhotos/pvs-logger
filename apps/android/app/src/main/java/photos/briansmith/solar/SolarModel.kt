@@ -2,6 +2,7 @@ package photos.briansmith.solar
 
 import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,29 @@ class SolarModel(private val prefs: SharedPreferences) {
         private set
     var error by mutableStateOf<String?>(null)
         private set
+
+    /** Finished days never change, so Week and Month fetch each one only once. */
+    private val pastClocks = mutableStateMapOf<LocalDate, ClockDay>()
+
+    /** The clock for [date]: today's from the regular refresh, past days from the cache. */
+    fun clockOn(date: LocalDate): ClockDay? =
+        if (date == LocalDate.now()) clock?.takeIf { it.date == date.toString() } else pastClocks[date]
+
+    /** Fetches past days not yet cached, one at a time to stay gentle on the server. */
+    suspend fun loadPast(dates: List<LocalDate>) {
+        val today = LocalDate.now()
+        for (date in dates.filter { it < today && it !in pastClocks }) {
+            try {
+                pastClocks[date] = Api.clock(get("clock/$date"))
+            } catch (e: IOException) {
+                error = e.message ?: e.javaClass.simpleName
+                return
+            } catch (e: JSONException) {
+                error = "unexpected reply: ${e.message}"
+                return
+            }
+        }
+    }
 
     fun updateServer(value: String) {
         server = value.trim()
