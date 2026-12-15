@@ -10,46 +10,50 @@ import SwiftUI
 struct PowerChart: View {
     let rows: [SystemRow]
     let domain: ClosedRange<Date>
+    @Binding var window: GraphWindow
 
     var body: some View {
         let scale = kwhScale
-        Chart(rows, id: \.timestamp) { row in
-            AreaMark(x: .value("Time", row.timestamp), y: .value("kW", row.pvP))
-                .foregroundStyle(by: .value("Series", "Solar kW"))
-                .opacity(0.35)
-            LineMark(x: .value("Time", row.timestamp), y: .value("kW", row.siteLoadP))
-                .foregroundStyle(by: .value("Series", "Home kW"))
-            LineMark(x: .value("Time", row.timestamp), y: .value("kW", soFar(row, \.pvEn) * scale))
-                .foregroundStyle(by: .value("Series", "Solar kWh"))
-                .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
-            LineMark(x: .value("Time", row.timestamp), y: .value("kW", soFar(row, \.siteLoadEn) * scale))
-                .foregroundStyle(by: .value("Series", "Home kWh"))
-                .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
-        }
-        .chartForegroundStyleScale([
-            "Solar kW": Color.orange, "Home kW": Color.blue,
-            "Solar kWh": Color.orange.opacity(0.7), "Home kWh": Color.blue.opacity(0.7),
-        ])
-        .chartLegend(position: .top, alignment: .leading) {
-            ChartLegend(keys: [
-                .init(name: "Solar kW", color: .orange, mark: .area),
-                .init(name: "Home kW", color: .blue, mark: .line),
-                .init(name: "Solar kWh", color: .orange, mark: .dashed),
-                .init(name: "Home kWh", color: .blue, mark: .dashed),
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Power now (kW) and energy so far (kWh)").font(.headline)
+            Chart(rows, id: \.timestamp) { row in
+                AreaMark(x: .value("Time", row.timestamp), y: .value("kW", row.pvP))
+                    .foregroundStyle(by: .value("Series", "Solar kW"))
+                    .opacity(0.35)
+                LineMark(x: .value("Time", row.timestamp), y: .value("kW", row.siteLoadP))
+                    .foregroundStyle(by: .value("Series", "Home kW"))
+                LineMark(x: .value("Time", row.timestamp), y: .value("kW", soFar(row, \.pvEn) * scale))
+                    .foregroundStyle(by: .value("Series", "Solar kWh"))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
+                LineMark(x: .value("Time", row.timestamp), y: .value("kW", soFar(row, \.siteLoadEn) * scale))
+                    .foregroundStyle(by: .value("Series", "Home kWh"))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
+            }
+            .chartForegroundStyleScale([
+                "Solar kW": Color.orange, "Home kW": Color.blue,
+                "Solar kWh": Color.orange.opacity(0.7), "Home kWh": Color.blue.opacity(0.7),
             ])
-        }
-        .chartYAxis {
-            AxisMarks(position: .leading) { value in
-                AxisGridLine()
-                AxisValueLabel { Text("\(value.as(Double.self) ?? 0, format: .number) kW").frame(width: ChartAxes.labelWidth, alignment: .trailing) }
+            .chartLegend(position: .top, alignment: .leading, spacing: ChartAxes.legendSpacing) {
+                ChartLegend(keys: [
+                    .init(name: "Solar kW", color: .orange, mark: .area),
+                    .init(name: "Home kW", color: .blue, mark: .line),
+                    .init(name: "Solar kWh", color: .orange, mark: .dashed),
+                    .init(name: "Home kWh", color: .blue, mark: .dashed),
+                ])
             }
-            AxisMarks(position: .trailing, values: kwhTicks.map { $0 * scale }) { value in
-                AxisTick()
-                AxisValueLabel { Text("\((value.as(Double.self) ?? 0) / scale, format: .number) kWh").frame(width: ChartAxes.labelWidth, alignment: .leading) }
+            .chartYAxis {
+                AxisMarks(position: .leading) { value in
+                    AxisGridLine()
+                    AxisValueLabel { Text("\(value.as(Double.self) ?? 0, format: .number) kW").font(ChartAxes.labelFont).frame(width: ChartAxes.labelWidth, alignment: .trailing) }
+                }
+                AxisMarks(position: .trailing, values: kwhTicks.map { $0 * scale }) { value in
+                    AxisTick()
+                    AxisValueLabel { Text("\((value.as(Double.self) ?? 0) / scale, format: .number) kWh").font(ChartAxes.labelFont).frame(width: ChartAxes.labelWidth, alignment: .leading) }
+                }
             }
+            .dayXAxis(domain, window: $window)
+            .frame(height: 260)
         }
-        .dayXAxis(domain)
-        .frame(height: 260)
     }
 
     private func soFar(_ row: SystemRow, _ counter: KeyPath<SystemRow, Double>) -> Double {

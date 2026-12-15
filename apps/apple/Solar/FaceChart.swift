@@ -6,30 +6,31 @@ struct FaceChart: View {
     let points: [FacePoint]
     let panelCounts: [String: Int]
     let domain: ClosedRange<Date>
+    @Binding var window: GraphWindow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             Text("Panels by roof face (W per panel)").font(.headline)
             Chart(points) { p in
                 LineMark(x: .value("Time", p.timestamp), y: .value("W", p.watts), series: .value("Face", p.face))
                     .foregroundStyle(by: .value("Face", p.face))
             }
             .chartForegroundStyleScale(["South": Color.orange, "West": Color.purple, "North": Color.teal])
-            .chartLegend(position: .top, alignment: .leading) {
+            .chartLegend(position: .top, alignment: .leading, spacing: ChartAxes.legendSpacing) {
                 ChartLegend(keys: [("South", Color.orange), ("West", .purple), ("North", .teal)]
                     .map { .init(name: "\($0.0) (\(panelCounts[$0.0] ?? 0))", color: $0.1, mark: .line) })
             }
             .chartYAxis {
                 AxisMarks(position: .leading) { value in
                     AxisGridLine()
-                    AxisValueLabel { Text("\(value.as(Double.self) ?? 0, format: .number) W").frame(width: ChartAxes.labelWidth, alignment: .trailing) }
+                    AxisValueLabel { Text("\(value.as(Double.self) ?? 0, format: .number) W").font(ChartAxes.labelFont).frame(width: ChartAxes.labelWidth, alignment: .trailing) }
                 }
                 // No right-hand axis here: blank labels of the same width as the power chart's kWh ones.
                 AxisMarks(position: .trailing) { _ in
                     AxisValueLabel { Color.clear.frame(width: ChartAxes.labelWidth, height: 1) }
                 }
             }
-            .dayXAxis(domain)
+            .dayXAxis(domain, window: $window)
             .frame(height: 200)
         }
     }

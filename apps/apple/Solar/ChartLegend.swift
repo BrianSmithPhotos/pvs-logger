@@ -1,35 +1,8 @@
-import Charts
 import SwiftUI
 
 /// A chart legend whose keys draw a sample of their mark, so dashed kWh
 /// lines read differently from solid kW lines. Swift Charts' default legend
 /// shows a coloured circle for every series.
-/// Shared by the Graph charts so their plot areas line up: the same time range and
-/// ticks, and axis labels of a fixed width on both sides (Swift Charts sizes the
-/// plot area by whatever its labels need, which differs between charts).
-enum ChartAxes {
-    static let labelWidth: CGFloat = 56
-
-    /// Midnight to midnight of the day that contains `date`.
-    static func day(of date: Date, calendar: Calendar = .current) -> ClosedRange<Date> {
-        let start = calendar.startOfDay(for: date)
-        return start...calendar.date(byAdding: .day, value: 1, to: start)!
-    }
-}
-
-extension View {
-    /// The shared time axis: every 3 hours, labelled like "6 AM".
-    func dayXAxis(_ domain: ClosedRange<Date>) -> some View {
-        chartXScale(domain: domain)
-            .chartXAxis {
-                AxisMarks(values: .stride(by: .hour, count: 3)) {
-                    AxisGridLine()
-                    AxisValueLabel(format: .dateTime.hour())
-                }
-            }
-    }
-}
-
 struct ChartLegend: View {
     enum Mark { case area, line, dashed }
 
