@@ -16,9 +16,59 @@ struct WeekView: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 12) {
                 ForEach(days, id: \.self) { DayTile(date: $0, clock: model.clock(on: $0), now: now) }
             }
+            // Side by side when there is room (iPad landscape, Mac), else stacked.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 16) {
+                    WeekChart(days: days, clock: model.clock(on:)).frame(minWidth: 480)
+                    totals.frame(width: 400)
+                }
+                VStack(spacing: 16) {
+                    WeekChart(days: days, clock: model.clock(on:))
+                    totals
+                }
+            }
         }
         .foregroundStyle(Palette.text)
         .task(id: SolarModel.dayKey(now)) { await model.loadPast(days) }
+    }
+}
+
+extension WeekView {
+    private var totals: some View {
+        let summary = WeekSummary(days.map { ($0, model.clock(on: $0)) })
+        let kwh = { (v: Double) in v.formatted(.number.precision(.fractionLength(1))) }
+        return Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+            GridRow {
+                total("Produced", Palette.faces["South"]!, kwh(summary.producedKwh), "kWh")
+                total("Used", Palette.usage, kwh(summary.usedKwh), "kWh")
+            }
+            GridRow {
+                total("Self-use", Palette.text, summary.selfUsePct.map { "\(Int($0.rounded()))" } ?? "-", "%")
+                if let best = summary.best {
+                    total("Best day", Palette.muted, best.date.formatted(.dateTime.weekday(.abbreviated)), "",
+                          note: ["\(kwh(best.clock.totals.producedKwh)) kWh",
+                                 PanelText.conditions(cloudPct: best.clock.daylightCloud, precipMm: nil)]
+                            .filter { !$0.isEmpty }.joined(separator: " · "))
+                } else {
+                    total("Best day", Palette.muted, "-", "")
+                }
+            }
+        }
+    }
+
+    private func total(_ title: String, _ color: Color, _ value: String, _ unit: String, note: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 10, height: 10)
+                Text(title).foregroundStyle(Palette.muted)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value).font(.grotesk(.title))
+                Text(unit).foregroundStyle(Palette.muted)
+            }
+            if let note { Text(note).font(.inter(.caption)).foregroundStyle(Palette.muted) }
+        }
+        .card()
     }
 }
 
