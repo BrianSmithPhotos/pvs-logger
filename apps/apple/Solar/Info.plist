@@ -21,6 +21,16 @@
             </dict>
         </dict>
     </dict>
+    <!-- Bundled fonts (Solar/Fonts, SIL OFL; licences alongside). UIAppFonts registers
+         them on iPad; on the Mac ATSApplicationFontsPath is relative to Resources,
+         where the build copies them. -->
+    <key>UIAppFonts</key>
+    <array>
+        <string>SpaceGrotesk.ttf</string>
+        <string>Inter.ttf</string>
+    </array>
+    <key>ATSApplicationFontsPath</key>
+    <string>.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Solar reads your solar data from the Mac on your home network.</string>
 </dict>
