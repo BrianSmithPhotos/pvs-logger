@@ -63,6 +63,16 @@ struct PeriodTests {
         #expect(PanelText.shares([0, 0, 0]) == nil)
     }
 
+    /// 9.0 kWh on the meter, faces 4.4 / 2.2 / 0.2 on the counters: same proportions, reaching 9.0.
+    @Test func meterSplitReachesProduced() {
+        let t = ClockTotals(producedKwh: 9.0, faceKwh: ["South": 4.4, "West": 2.2, "North": 0.2],
+                            usedKwh: 0, fromGridKwh: 0, toGridKwh: 0, selfUsePct: nil)
+        #expect(abs(t.meterSplit.reduce(0, +) - 9.0) < 1e-9)
+        #expect(abs(t.meterSplit[0] - 2 * t.meterSplit[1]) < 1e-9)   // South twice West
+        let none = ClockTotals(producedKwh: 1, faceKwh: [:], usedKwh: 0, fromGridKwh: 0, toGridKwh: 0, selfUsePct: nil)
+        #expect(none.meterSplit == [0, 0, 0])
+    }
+
     /// Clear is the pale end, overcast the dark end, half cloud half way.
     @Test func skyRamp() {
         #expect(Palette.skyRGB(cloudPct: 0) == Palette.clearSky.map { $0 / 255 })

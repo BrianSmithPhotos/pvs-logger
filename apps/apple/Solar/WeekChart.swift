@@ -15,7 +15,7 @@ struct WeekChart: View {
         days.flatMap { date -> [Bar] in
             guard let c = clock(date), c.hasData else { return [] }
             let day = date.formatted(.dateTime.weekday(.abbreviated))
-            return ClockDay.faces.map { Bar(day: day, kind: "Solar", series: $0, kwh: c.totals.faceKwh[$0] ?? 0) }
+            return zip(ClockDay.faces, c.totals.meterSplit).map { Bar(day: day, kind: "Solar", series: $0, kwh: $1) }
                 + [Bar(day: day, kind: "Usage", series: "Usage", kwh: c.totals.usedKwh)]
         }
     }

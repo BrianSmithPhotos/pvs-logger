@@ -33,7 +33,18 @@ data class ClockTotals(
     val fromGridKwh: Double,
     val toGridKwh: Double,
     val selfUsePct: Double?,
-)
+) {
+    /**
+     * The meter's kWh shared over the faces (in [ClockDay.FACES] order) by their counters'
+     * proportions, so stacked face bars reach Produced. All zero if the panels reported nothing.
+     */
+    val meterSplit: List<Double>
+        get() {
+            val face = ClockDay.FACES.map { faceKwh[it] ?: 0.0 }
+            val total = face.sum()
+            return face.map { if (total > 0) producedKwh * it / total else 0.0 }
+        }
+}
 
 /** The rest of today and tomorrow, from the Open-Meteo forecast and each face's fitted factor. */
 data class ClockForecast(

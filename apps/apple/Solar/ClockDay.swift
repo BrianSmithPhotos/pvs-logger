@@ -35,6 +35,14 @@ struct ClockTotals: Decodable {
     let fromGridKwh: Double
     let toGridKwh: Double
     let selfUsePct: Double?
+
+    /// The meter's kWh shared over the faces (in `ClockDay.faces` order) by their counters'
+    /// proportions, so stacked face bars reach Produced. All zero if the panels reported nothing.
+    var meterSplit: [Double] {
+        let face = ClockDay.faces.map { faceKwh[$0] ?? 0 }
+        let total = face.reduce(0, +)
+        return face.map { total > 0 ? producedKwh * $0 / total : 0 }
+    }
 }
 
 /// The rest of today and tomorrow, from the Open-Meteo forecast and each face's fitted factor.

@@ -38,6 +38,14 @@ class PanelTextTest {
         assertEquals(null, PanelText.shares(listOf(0.0, 0.0, 0.0)))
     }
 
+    /** 9.0 kWh on the meter, faces 4.4 / 2.2 / 0.2 on the counters: same proportions, reaching 9.0. */
+    @Test fun meterSplitReachesProduced() {
+        val t = ClockTotals(9.0, mapOf("South" to 4.4, "West" to 2.2, "North" to 0.2), 0.0, 0.0, 0.0, null)
+        assertEquals(9.0, t.meterSplit.sum(), 1e-9)
+        assertEquals(2 * t.meterSplit[1], t.meterSplit[0], 1e-9)   // South twice West
+        assertEquals(listOf(0.0, 0.0, 0.0), ClockTotals(1.0, emptyMap(), 0.0, 0.0, 0.0, null).meterSplit)
+    }
+
     @Test fun tomorrowLine() {
         assertEquals("Tomorrow about 7.9 kWh · Cloudy · H 60° L 45°", PanelText.tomorrow(DayEstimate(7.94, 85.0, 15.3, 7.2)))
         assertEquals("Tomorrow about 0.0 kWh", PanelText.tomorrow(DayEstimate(0.0, null, null, null)))

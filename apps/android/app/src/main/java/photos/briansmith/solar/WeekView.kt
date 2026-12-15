@@ -86,7 +86,7 @@ private fun WeekChart(clocks: List<Pair<LocalDate, ClockDay?>>) {
     val measurer = rememberTextMeasurer()
     val label = TextStyle(fontSize = 11.sp, color = Palette.muted, fontFamily = Typeface.inter, fontFeatureSettings = Typeface.TABULAR)
     val logged = clocks.map { (date, clock) -> date to clock?.takeIf { it.hasData } }
-    val max = logged.maxOfOrNull { (_, c) -> c?.let { maxOf(it.totals.faceKwh.values.sum(), it.totals.usedKwh) } ?: 0.0 } ?: 0.0
+    val max = logged.maxOfOrNull { (_, c) -> c?.let { maxOf(it.totals.producedKwh, it.totals.usedKwh) } ?: 0.0 } ?: 0.0
     val top = ChartMath.top(maxOf(max, 1.0))
     val step = ChartMath.step(top)
     Card {
@@ -105,10 +105,9 @@ private fun WeekChart(clocks: List<Pair<LocalDate, ClockDay?>>) {
             logged.forEachIndexed { i, (date, clock) ->
                 val x = left + slot * i + slot * 0.15f
                 if (clock != null) {
-                    // Solar: South from the axis, then West, then North on top.
+                    // Solar: the meter's total, South from the axis, then West, then North on top.
                     var base = 0.0
-                    for (face in ClockDay.FACES) {
-                        val kWh = clock.totals.faceKwh[face] ?: 0.0
+                    for ((face, kWh) in ClockDay.FACES.zip(clock.totals.meterSplit)) {
                         drawRect(Palette.faces.getValue(face), Offset(x, y(base + kWh)), Size(bar, y(base) - y(base + kWh)))
                         base += kWh
                     }
