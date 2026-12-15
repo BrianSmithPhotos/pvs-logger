@@ -4,24 +4,29 @@ import SwiftUI
 struct MonthView: View {
     let model: SolarModel
     let now: Date
+    let size: CGSize   // the page's size, to choose landscape or stacked
 
     private var grid: [Date?] { Period.monthGrid(containing: now) }
     private var past: [Date] { grid.compactMap { $0 }.filter { $0 <= now } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Month to date").font(.inter(.subheadline)).foregroundStyle(Palette.muted)
-                Text(now, format: .dateTime.month(.wide).year()).font(.grotesk(.largeTitle))
-            }
-            ViewThatFits(in: .horizontal) {
+        // Landscape: the calendar fills the screen's height and all but a narrow column of title
+        // and totals. Portrait and narrow windows stack, with square tiles across the full width.
+        Group {
+            if size.width > size.height {
                 HStack(alignment: .top, spacing: 16) {
-                    calendar.frame(minWidth: 560)
-                    totals.frame(width: 400)
+                    calendar(fill: true).frame(height: size.height - 32)   // less the page padding
+                    VStack(alignment: .leading, spacing: 20) {
+                        header
+                        totals(vertical: true)
+                    }
+                    .frame(width: 280)
                 }
-                VStack(spacing: 16) {
-                    calendar
-                    totals
+            } else {
+                VStack(alignment: .leading, spacing: 20) {
+                    header
+                    calendar(fill: false)
+                    totals(vertical: false)
                 }
             }
         }
@@ -29,34 +34,51 @@ struct MonthView: View {
         .task(id: SolarModel.dayKey(now)) { await model.loadPast(past) }
     }
 
-    private var calendar: some View {
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 7)
-        return LazyVGrid(columns: columns, spacing: 8) {
-            ForEach(Period.weekdayHeadings(), id: \.self) {
-                Text($0).font(.inter(.footnote)).foregroundStyle(Palette.muted)
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Month to date").font(.inter(.subheadline)).foregroundStyle(Palette.muted)
+            Text(now, format: .dateTime.month(.wide).year()).font(.grotesk(.largeTitle))
+        }
+    }
+
+    /// Weeks as rows of seven. `fill` stretches the tiles to share the height given;
+    /// otherwise each tile is square and the width sets the height.
+    private func calendar(fill: Bool) -> some View {
+        let cells = grid + Array(repeating: nil, count: (7 - grid.count % 7) % 7)
+        let weeks = stride(from: 0, to: cells.count, by: 7).map { Array(cells[$0 ..< $0 + 7]) }
+        return Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+            GridRow {
+                ForEach(Period.weekdayHeadings(), id: \.self) {
+                    Text($0).font(.inter(.footnote)).foregroundStyle(Palette.muted)
+                }
             }
-            ForEach(Array(grid.enumerated()), id: \.offset) { _, date in
-                if let date {
-                    MonthTile(date: date, clock: model.clock(on: date), now: now)
-                } else {
-                    Color.clear.aspectRatio(1, contentMode: .fit)
+            ForEach(weeks.indices, id: \.self) { w in
+                GridRow {
+                    ForEach(0 ..< 7, id: \.self) { d in
+                        Group {
+                            if let date = weeks[w][d] {
+                                MonthTile(date: date, clock: model.clock(on: date), now: now)
+                            } else {
+                                Color.clear
+                            }
+                        }
+                        .modifier(TileShape(fill: fill))
+                    }
                 }
             }
         }
     }
 
-    private var totals: some View {
+    /// One card each for Produced, Used and Net: a column beside the calendar, a row under it.
+    private func totals(vertical: Bool) -> some View {
         let summary = WeekSummary(past.map { ($0, model.clock(on: $0)) })
         let kwh = { (v: Double) in v.formatted(.number.precision(.fractionLength(0))) }
-        return Grid(horizontalSpacing: 12, verticalSpacing: 12) {
-            GridRow {
-                TotalCard(title: "Produced", color: Palette.faces["South"]!, value: kwh(summary.producedKwh), unit: "kWh")
-                TotalCard(title: "Used", color: Palette.usage, value: kwh(summary.usedKwh), unit: "kWh")
-            }
-            GridRow {
-                TotalCard(title: "Net from grid", color: Palette.muted, value: kwh(summary.netFromGridKwh), unit: "kWh")
-                    .gridCellColumns(2)
-            }
+        // AnyLayout switches stack direction while keeping the same cards.
+        let layout = vertical ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        return layout {
+            TotalCard(title: "Produced", color: Palette.faces["South"]!, value: kwh(summary.producedKwh), unit: "kWh")
+            TotalCard(title: "Used", color: Palette.usage, value: kwh(summary.usedKwh), unit: "kWh")
+            TotalCard(title: "Net from grid", color: Palette.muted, value: kwh(summary.netFromGridKwh), unit: "kWh")
         }
     }
 }
@@ -83,7 +105,19 @@ struct MonthTile: View {
                 Text(date, format: .dateTime.day()).font(.inter(.caption)).foregroundStyle(Palette.muted).padding(6)
             }
         }
-        .aspectRatio(1, contentMode: .fit)
         .overlay { if isToday { shape.stroke(Palette.text.opacity(0.8), lineWidth: 1) } }
+    }
+}
+
+/// Fill: stretch to share the calendar's height. Otherwise: square, sized by the column width.
+private struct TileShape: ViewModifier {
+    let fill: Bool
+
+    func body(content: Content) -> some View {
+        if fill {
+            content.frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            content.frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
+        }
     }
 }
