@@ -15,10 +15,10 @@ struct FaceChart: View {
                 LineMark(x: .value("Time", p.timestamp), y: .value("W", p.watts), series: .value("Face", p.face))
                     .foregroundStyle(by: .value("Face", p.face))
             }
-            .chartForegroundStyleScale(["South": Color.orange, "West": Color.purple, "North": Color.teal])
+            .chartForegroundStyleScale(domain: ClockDay.faces, range: ClockDay.faces.map { Palette.faces[$0]! })
             .chartLegend(position: .top, alignment: .leading, spacing: ChartAxes.legendSpacing) {
-                ChartLegend(keys: [("South", Color.orange), ("West", .purple), ("North", .teal)]
-                    .map { .init(name: "\($0.0) (\(panelCounts[$0.0] ?? 0))", color: $0.1, mark: .line) })
+                ChartLegend(keys: ClockDay.faces
+                    .map { .init(name: "\($0) (\(panelCounts[$0] ?? 0))", color: Palette.faces[$0]!, mark: .line) })
             }
             .chartYAxis {
                 AxisMarks(position: .leading) { value in

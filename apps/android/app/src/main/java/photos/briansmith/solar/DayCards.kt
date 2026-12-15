@@ -163,7 +163,7 @@ private fun Muted(text: String, modifier: Modifier = Modifier) =
 
 /** A design card: 18 dp rounded, on the theme's raised surface (Android has no Liquid Glass). */
 @Composable
-private fun Card(modifier: Modifier = Modifier, padding: Int = 16, content: @Composable ColumnScope.() -> Unit) {
+fun Card(modifier: Modifier = Modifier, padding: Int = 16, content: @Composable ColumnScope.() -> Unit) {
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.padding(padding.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }

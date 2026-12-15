@@ -9,6 +9,8 @@ import SwiftUI
 /// stay visible where generation covers them.
 struct PowerChart: View {
     let rows: [SystemRow]
+    /// The clock's colours: solar in the South face's orange, home in the usage blue.
+    private static let solar = Palette.faces["South"]!
     let domain: ClosedRange<Date>
     @Binding var window: GraphWindow
 
@@ -30,15 +32,15 @@ struct PowerChart: View {
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
             }
             .chartForegroundStyleScale([
-                "Solar kW": Color.orange, "Home kW": Color.blue,
-                "Solar kWh": Color.orange.opacity(0.7), "Home kWh": Color.blue.opacity(0.7),
+                "Solar kW": Self.solar, "Home kW": Palette.usage,
+                "Solar kWh": Self.solar.opacity(0.7), "Home kWh": Palette.usage.opacity(0.7),
             ])
             .chartLegend(position: .top, alignment: .leading, spacing: ChartAxes.legendSpacing) {
                 ChartLegend(keys: [
-                    .init(name: "Solar kW", color: .orange, mark: .area),
-                    .init(name: "Home kW", color: .blue, mark: .line),
-                    .init(name: "Solar kWh", color: .orange, mark: .dashed),
-                    .init(name: "Home kWh", color: .blue, mark: .dashed),
+                    .init(name: "Solar kW", color: Self.solar, mark: .area),
+                    .init(name: "Home kW", color: Palette.usage, mark: .line),
+                    .init(name: "Solar kWh", color: Self.solar, mark: .dashed),
+                    .init(name: "Home kWh", color: Palette.usage, mark: .dashed),
                 ])
             }
             .chartYAxis {

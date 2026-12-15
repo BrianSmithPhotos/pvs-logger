@@ -51,6 +51,22 @@ object ChartMath {
     fun maxKwh(rows: List<SystemRow>): Double =
         max(soFar(rows, rows.last()) { it.pvEn }, soFar(rows, rows.last()) { it.siteLoadEn })
 
+    /** Local midnight to the next midnight around [at]: the charts' time axis, as on the iPad. */
+    fun day(at: Instant, zone: ZoneId = ZoneId.systemDefault()): Pair<Instant, Instant> {
+        val start = at.atZone(zone).toLocalDate().atStartOfDay(zone)
+        return start.toInstant() to start.plusDays(1).toInstant()
+    }
+
+    /** Compact hour label, as on the clock: 12am, 3am, noon, 3pm. Short enough for a phone's axis. */
+    fun hourLabel(at: Instant, zone: ZoneId = ZoneId.systemDefault()): String {
+        val hour = at.atZone(zone).hour
+        return when {
+            hour == 12 -> "noon"
+            hour < 12 -> "${if (hour == 0) 12 else hour}am"
+            else -> "${hour - 12}pm"
+        }
+    }
+
     /** Local whole hours divisible by [every] between [start] and [end]. */
     fun hourTicks(start: Instant, end: Instant, zone: ZoneId = ZoneId.systemDefault(), every: Int = 6): List<Instant> =
         generateSequence(start.atZone(zone).truncatedTo(ChronoUnit.HOURS)) { it.plusHours(1) }

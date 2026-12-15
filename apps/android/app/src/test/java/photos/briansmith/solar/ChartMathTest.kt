@@ -30,6 +30,22 @@ class ChartMathTest {
         assertEquals(2.5 / 1.75, ChartMath.kwhScale(day.system), 1e-12)
     }
 
+    @Test fun dayRunsMidnightToMidnight() {
+        val (start, end) = ChartMath.day(Instant.parse("2026-12-14T20:00:00Z"), pacific)   // noon local
+        assertEquals(Instant.parse("2026-12-14T08:00:00Z"), start)
+        assertEquals(Instant.parse("2026-12-15T08:00:00Z"), end)
+    }
+
+    @Test fun dayIs23HoursWhenClocksGoForward() {
+        val (start, end) = ChartMath.day(Instant.parse("2027-03-14T20:00:00Z"), pacific)
+        assertEquals(23 * 3600L, end.epochSecond - start.epochSecond)
+    }
+
+    @Test fun hourLabelsMatchTheClock() {
+        val labels = listOf(8, 11, 20, 23).map { ChartMath.hourLabel(Instant.parse("2026-12-14T%02d:00:00Z".format(it)), pacific) }
+        assertEquals(listOf("12am", "3am", "noon", "3pm"), labels)
+    }
+
     @Test fun hourTicksAreLocalSixHourMarks() {
         val ticks = ChartMath.hourTicks(
             Instant.parse("2026-12-11T08:00:05Z"),   // 00:00:05 local

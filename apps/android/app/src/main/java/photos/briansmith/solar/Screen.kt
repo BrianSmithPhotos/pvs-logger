@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -38,8 +39,10 @@ fun SolarScreen(model: SolarModel, padding: PaddingValues, onServerSaved: () -> 
             DayCards(clock, model.latest?.weather, model.today?.panelCounts.orEmpty())
         }
         model.today?.let { day ->
-            PowerChart(day.system)
-            FaceChart(day.faceCurves, day.panelCounts)
+            // One zoom for both charts; rememberSaveable keeps it across rotation.
+            var zoom by rememberSaveable { mutableStateOf(ChartZoom.SIX_TO_NOW) }
+            PowerChart(day.system, zoom) { zoom = zoom.next() }
+            FaceChart(day.faceCurves, day.panelCounts, zoom) { zoom = zoom.next() }
         }
     }
 }
