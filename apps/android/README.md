@@ -23,6 +23,7 @@ base URL (the app adds `/api`; editable in the app):
 
     curl -s http://Your-Mac.local:8080/api/latest > /tmp/api/latest.json
     curl -s http://Your-Mac.local:8080/api/day/YYYY-MM-DD > /tmp/api/day.json
+    curl -s http://Your-Mac.local:8080/api/clock/YYYY-MM-DD > /tmp/api/clock.json
     SOLAR_API_DIR=/tmp/api ./gradlew testDebugUnitTest
 
 ## Network

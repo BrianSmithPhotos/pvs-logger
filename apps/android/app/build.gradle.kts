@@ -55,5 +55,7 @@ dependencies {
 // The live test parses saved pvs-serve responses, and skips when this is unset:
 // SOLAR_API_DIR=<dir with latest.json and day.json> ./gradlew testDebugUnitTest
 tasks.withType<Test>().configureEach {
+    // Clock hours are local time; fixtures are written in Pacific time.
+    systemProperty("user.timezone", "America/Los_Angeles")
     providers.environmentVariable("SOLAR_API_DIR").orNull?.let { systemProperty("solar.apiDir", it) }
 }

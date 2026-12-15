@@ -22,4 +22,14 @@ class LiveApiTest {
             day.faceCurves.filter { it.timestamp.toString().startsWith("2026-12-11T21:45") }
                 .joinToString { "${it.face} %.0f W".format(it.watts) }))
     }
+
+    @Test fun parsesSavedClock() {
+        assumeTrue("set SOLAR_API_DIR to run", dir != null)
+        val clock = Api.clock(File(dir, "clock.json").readText())
+        assertTrue(clock.usageKw.size == ClockGeometry.BIN_COUNT)
+        assertTrue(ClockDay.FACES.all { clock.solarKw[it]?.size == ClockGeometry.BIN_COUNT })
+        assertTrue(clock.weather.isNotEmpty() && clock.sun.path.isNotEmpty())
+        println("live clock: produced %.1f kWh, used %.1f kWh, from grid %.1f kWh".format(
+            clock.totals.producedKwh, clock.totals.usedKwh, clock.totals.fromGridKwh))
+    }
 }

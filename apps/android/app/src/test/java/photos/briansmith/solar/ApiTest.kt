@@ -13,6 +13,7 @@ internal const val FIXTURE_DAY = """
   "sun": {
     "sunrise": "2026-12-11T07:16:08-08:00", "noon": "2026-12-11T12:03:00-08:00",
     "sunset": "2026-12-11T16:50:12-08:00", "noon_elevation": 28.6,
+    "sunrise_azimuth": 119.0, "sunrise_compass": "ESE", "sunset_azimuth": 241.0, "sunset_compass": "WSW",
     "path": [
       {"timestamp": "2026-12-11T12:00:00-08:00", "elevation": 28.6, "azimuth": 179.0},
       {"timestamp": "2026-12-11T12:15:00-08:00", "elevation": 28.5, "azimuth": 183.1}
@@ -70,8 +71,9 @@ class ApiTest {
         assertEquals(14.2, w.tempC!!, 1e-9)
     }
 
-    @Test fun sunPositionIsNearestPointWhileUp() {
-        assertEquals(183.1, day.sun.position(Instant.parse("2026-12-11T20:10:00Z"))!!.azimuth, 1e-9)
+    @Test fun sunPositionInterpolatesWhileUp() {
+        // 12:10 local is two thirds of the way from 12:00 (179.0) to 12:15 (183.1).
+        assertEquals(181.7333, day.sun.position(Instant.parse("2026-12-11T20:10:00Z"))!!.azimuth, 1e-4)
         assertNull(day.sun.position(Instant.parse("2026-12-12T02:00:00Z")))   // 18:00 local, after sunset
     }
 

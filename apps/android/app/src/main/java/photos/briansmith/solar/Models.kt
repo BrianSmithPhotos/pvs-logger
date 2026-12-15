@@ -39,13 +39,26 @@ data class Sun(
     val sunrise: Instant,
     val noon: Instant,
     val sunset: Instant,
+    val sunriseAzimuth: Double,
+    val sunriseCompass: String,  // e.g. ESE
+    val sunsetAzimuth: Double,
+    val sunsetCompass: String,
     val noonElevation: Double,
     val path: List<SunPoint>,
 ) {
-    /** The 15-min path point nearest to [at], if the sun is up. */
+    /** The path as (hour, value), pinned to the horizon at sunrise and sunset. */
+    fun track(value: (SunPoint) -> Double, atRise: Double, atSet: Double): List<Pair<Double, Double>> =
+        listOf(ClockGeometry.hour(sunrise) to atRise) +
+            path.map { ClockGeometry.hour(it.timestamp) to value(it) } +
+            listOf(ClockGeometry.hour(sunset) to atSet)
+
+    /** Elevation and azimuth at [at], interpolated along the path; null while the sun is down. */
     fun position(at: Instant): SunPoint? {
-        if (at <= sunrise || at >= sunset) return null
-        return path.minByOrNull { kotlin.math.abs(it.timestamp.epochSecond - at.epochSecond) }
+        val hour = ClockGeometry.hour(at)
+        val elevation = ClockGeometry.interpolate(track({ it.elevation }, 0.0, 0.0), hour) ?: return null
+        if (elevation <= 0) return null
+        val azimuth = ClockGeometry.interpolate(track({ it.azimuth }, sunriseAzimuth, sunsetAzimuth), hour) ?: return null
+        return SunPoint(at, elevation, azimuth)
     }
 }
 
@@ -114,8 +127,32 @@ object Api {
         o.time("timestamp"), o.number("temp_c"), o.number("ghi_wm2"), o.number("cloud_pct"), o.number("precip_mm"),
     )
 
+    fun clock(text: String): ClockDay {
+        val json = JSONObject(text)
+        val solar = json.getJSONObject("solar_kw")
+        val totals = json.getJSONObject("totals")
+        return ClockDay(
+            date = json.getString("date"),
+            usageKw = json.getJSONArray("usage_kw").let { a -> (0 until a.length()).map { if (a.isNull(it)) null else a.getDouble(it) } },
+            solarKw = solar.keys().asSequence().associateWith { face -> solar.getJSONArray(face).doubles() },
+            totals = ClockTotals(
+                totals.getDouble("produced_kwh"),
+                totals.getJSONObject("face_kwh").let { f -> f.keys().asSequence().associateWith { f.getDouble(it) } },
+                totals.getDouble("used_kwh"), totals.getDouble("from_grid_kwh"), totals.getDouble("to_grid_kwh"),
+                totals.number("self_use_pct"),
+            ),
+            weather = json.getJSONArray("weather").objects().map {
+                HourWeather(it.getInt("hour"), it.number("cloud_pct"), it.number("temp_c"), it.number("ghi_wm2"))
+            },
+            sun = sun(json.getJSONObject("sun")),
+        )
+    }
+
     private fun sun(o: JSONObject) = Sun(
-        o.time("sunrise"), o.time("noon"), o.time("sunset"), o.getDouble("noon_elevation"),
+        o.time("sunrise"), o.time("noon"), o.time("sunset"),
+        o.getDouble("sunrise_azimuth"), o.getString("sunrise_compass"),
+        o.getDouble("sunset_azimuth"), o.getString("sunset_compass"),
+        o.getDouble("noon_elevation"),
         o.getJSONArray("path").objects().map { SunPoint(it.time("timestamp"), it.getDouble("elevation"), it.getDouble("azimuth")) },
     )
 
@@ -125,4 +162,6 @@ object Api {
     private fun JSONObject.number(key: String): Double? = if (isNull(key)) null else getDouble(key)
 
     private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map(::getJSONObject)
+
+    private fun JSONArray.doubles(): List<Double> = (0 until length()).map(::getDouble)
 }
