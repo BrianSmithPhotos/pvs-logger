@@ -46,3 +46,22 @@ struct ChartAxesTests {
         #expect(day.upperBound == (try Date("2026-12-15T00:00:00-08:00", strategy: .iso8601)))
     }
 }
+
+struct PeriodTests {
+    @Test func weekEndsToday() throws {
+        let today = try Date("2026-12-14T15:00:00-08:00", strategy: .iso8601)
+        let week = Period.week(endingOn: today)
+        #expect(week.count == 7)
+        #expect(SolarModel.dayKey(week.first!) == "2026-12-08")
+        #expect(SolarModel.dayKey(week.last!) == "2026-12-14")
+    }
+
+    /// The interval style puts thin spaces (U+2009) around the en dash.
+    @Test func titleAcrossMonthEnd() throws {
+        let end = try Date("2026-12-04T12:00:00-08:00", strategy: .iso8601)
+        let us = Locale(identifier: "en_US")
+        #expect(Period.title(Period.week(endingOn: end), locale: us) == "November 28\u{2009}–\u{2009}December 4")
+        let mid = try Date("2026-12-14T12:00:00-08:00", strategy: .iso8601)
+        #expect(Period.title(Period.week(endingOn: mid), locale: us) == "December 8\u{2009}–\u{2009}14")
+    }
+}

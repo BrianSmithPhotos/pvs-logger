@@ -15,10 +15,31 @@ final class SolarModel {
     var latest: Latest?
     var today: Day?
     var clock: ClockDay?
+    /// Past days' clocks, by YYYY-MM-DD: they never change, so each is fetched once.
+    var pastClocks: [String: ClockDay] = [:]
     var error: String?
 
     /// YYYY-MM-DD in local time; the default ISO 8601 style is GMT, which is tomorrow after 4pm here.
-    private static let localDay = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
+    nonisolated private static let localDay = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
+
+    nonisolated static func dayKey(_ date: Date) -> String { date.formatted(localDay) }
+
+    /// Today's clock from the minute refresh, earlier days from the cache.
+    func clock(on date: Date) -> ClockDay? {
+        Calendar.current.isDateInToday(date) ? clock : pastClocks[Self.dayKey(date)]
+    }
+
+    /// Fetch the past days not cached yet, one at a time to stay gentle on the Mac.
+    func loadPast(_ dates: [Date]) async {
+        for date in dates where !Calendar.current.isDateInToday(date) && pastClocks[Self.dayKey(date)] == nil {
+            do {
+                pastClocks[Self.dayKey(date)] = try await fetch("clock/" + Self.dayKey(date))
+            } catch {
+                self.error = error.localizedDescription
+                return
+            }
+        }
+    }
 
     private let decoder = SolarModel.makeDecoder()
 
@@ -40,7 +61,7 @@ final class SolarModel {
 
     func refresh() async {
         do {
-            let date = Date.now.formatted(Self.localDay)
+            let date = Self.dayKey(.now)
             latest = try await fetch("latest")
             today = try await fetch("day/" + date)
             clock = try await fetch("clock/" + date)

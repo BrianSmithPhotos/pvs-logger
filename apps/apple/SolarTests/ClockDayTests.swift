@@ -45,6 +45,12 @@ struct ClockDayTests {
         #expect(day.sun.noonElevation == 30)
     }
 
+    /// Only the 12:00 hour has sunlight in the fixture.
+    @Test func daylightCloudAndData() {
+        #expect(day.daylightCloud == 40)
+        #expect(day.hasData)
+    }
+
     @Test func decodesForecast() throws {
         let forecast = try #require(day.forecast)
         #expect(forecast.solar(bin: 0) == nil)

@@ -13,6 +13,15 @@ struct ClockDay: Decodable {
     /// Faces in stacking order, from the horizon out.
     static let faces = ["South", "West", "North"]
 
+    /// Anything logged, so an empty day can show dashes instead of zeros.
+    var hasData: Bool { usageKw.contains { $0 != nil } }
+
+    /// Mean cloud cover over the hours with sunlight, for the day's weather icon.
+    var daylightCloud: Double? {
+        let clouds = weather.filter { ($0.ghiWm2 ?? 0) > 0 }.compactMap(\.cloudPct)
+        return clouds.isEmpty ? nil : clouds.reduce(0, +) / Double(clouds.count)
+    }
+
     /// kW of each face in bin `index`, in stacking order.
     func solar(bin index: Int) -> [Double] {
         Self.faces.map { solarKw[$0]?[index] ?? 0 }

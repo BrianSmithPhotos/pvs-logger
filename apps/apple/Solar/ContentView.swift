@@ -2,10 +2,12 @@ import Charts
 import SwiftUI
 
 struct ContentView: View {
+    enum Tab: String, CaseIterable { case day = "Day", week = "Week", month = "Month" }
     enum DayView: String, CaseIterable { case clock = "Clock", graph = "Graph" }
 
     let model: SolarModel
     @State private var editingServer = false
+    @AppStorage("tab") private var tab = Tab.day
     @AppStorage("dayView") private var dayView = DayView.clock
 
     var body: some View {
@@ -14,12 +16,20 @@ struct ContentView: View {
                 // No title, so don't keep the empty large-title band under the toolbar (about 60 pt on iPad).
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar {
-                    // In the toolbar, not the panel, so it stays put when Graph hides the panel.
+                    // In the toolbar, not the panel, so they stay put when Graph hides the panel.
                     ToolbarItem(placement: .principal) {
-                        Picker("View", selection: $dayView) {
-                            ForEach(DayView.allCases, id: \.self) { Text($0.rawValue) }
+                        Picker("Period", selection: $tab) {
+                            ForEach(Tab.allCases, id: \.self) { Text($0.rawValue) }
                         }
                         .pickerStyle(.segmented)
+                    }
+                    if tab == .day {
+                        ToolbarItem {
+                            Picker("View", selection: $dayView) {
+                                ForEach(DayView.allCases, id: \.self) { Text($0.rawValue) }
+                            }
+                            .pickerStyle(.segmented)
+                        }
                     }
                     ToolbarItem {
                         Button("Server", systemImage: "server.rack") { editingServer = true }
@@ -37,7 +47,13 @@ struct ContentView: View {
                     if let error = model.error {
                         Text("\(model.server): \(error)").foregroundStyle(.red)
                     }
-                    if dayView == .clock, let clock = model.clock {
+                    if tab == .week {
+                        TimelineView(.everyMinute) { WeekView(model: model, now: $0.date) }
+                    }
+                    if tab == .month {
+                        Text("Month: coming next").foregroundStyle(Palette.muted)
+                    }
+                    if tab == .day, dayView == .clock, let clock = model.clock {
                         let landscape = geo.size.width > geo.size.height
                         let layout = landscape
                             ? AnyLayout(HStackLayout(alignment: .top, spacing: 24))
@@ -52,7 +68,7 @@ struct ContentView: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    if dayView == .graph, let day = model.today {
+                    if tab == .day, dayView == .graph, let day = model.today {
                         GraphView(day: day)
                     }
                 }

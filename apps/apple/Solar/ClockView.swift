@@ -21,34 +21,43 @@ enum Palette {
 struct ClockView: View {
     let day: ClockDay
     var now: Date = .now
+    /// Week and month: bars, horizon and now hand only, scaled to fill the frame.
+    var compact = false
     /// Grid power now, kW: + importing, - exporting. Shown in the centre on today's clock.
     var netKw: Double?
 
     typealias R = ClockGeometry.Radius
     private static let designRadius: CGFloat = 380
+    private static let compactRadius: CGFloat = 320  // just past the now hand's tip
 
     var body: some View {
         Canvas { context, size in
-            let scale = min(size.width, size.height) / 2 / Self.designRadius
+            let scale = min(size.width, size.height) / 2 / (compact ? Self.compactRadius : Self.designRadius)
             let centre = CGPoint(x: size.width / 2, y: size.height / 2)
             let ring = ClockRing(centre: centre, scale: scale)
             // Back to front: wedge and guide lines, bars, rings, then paths and labels on top.
             drawDaylight(context, ring)
-            drawSunriseSunsetLines(context, ring)
-            drawTicks(context, ring)
+            if !compact {
+                drawSunriseSunsetLines(context, ring)
+                drawTicks(context, ring)
+            }
             drawUsage(context, ring)
             drawSolar(context, ring)
             drawForecastSolar(context, ring)
             // A firm horizon: bars grow in and out of it, and the sun path starts and ends on it.
-            context.stroke(ring.circle(R.horizon), with: .color(.white.opacity(0.45)), lineWidth: 2 * scale)
-            drawCloudRing(context, ring)
-            drawTemperatures(context, ring)
-            drawSunPath(context, ring)
-            drawSunriseSunsetLabels(context, ring)
-            drawHourLabels(context, ring)
+            context.stroke(ring.circle(R.horizon), with: .color(.white.opacity(0.45)), lineWidth: max(1, 2 * scale))
+            if !compact {
+                drawCloudRing(context, ring)
+                drawTemperatures(context, ring)
+                drawSunPath(context, ring)
+                drawSunriseSunsetLabels(context, ring)
+                drawHourLabels(context, ring)
+            }
             drawNowHand(context, ring)
-            drawSunMarker(context, ring)
-            drawCentre(context, ring)
+            if !compact {
+                drawSunMarker(context, ring)
+                drawCentre(context, ring)
+            }
         }
         .aspectRatio(1, contentMode: .fit)
     }
