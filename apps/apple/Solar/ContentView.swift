@@ -22,6 +22,9 @@ struct ContentView: View {
                             ForEach(Tab.allCases, id: \.self) { Text($0.rawValue) }
                         }
                         .pickerStyle(.segmented)
+                        // Natural width: on iPad the centre slot otherwise stretches across the bar
+                        // and squeezes the Clock / Graph switch down to "C G".
+                        .fixedSize()
                     }
                     if tab == .day {
                         ToolbarItem {
@@ -29,6 +32,7 @@ struct ContentView: View {
                                 ForEach(DayView.allCases, id: \.self) { Text($0.rawValue) }
                             }
                             .pickerStyle(.segmented)
+                            .fixedSize()
                         }
                     }
                     ToolbarItem {
