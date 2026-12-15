@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import photos.briansmith.solar.PanelText.kwh
@@ -131,11 +132,18 @@ private fun Weather(clock: ClockDay, now: WeatherRow?) {
 @Composable
 private fun Legend(panelCounts: Map<String, Int>) {
     val faces = ClockDay.FACES.map { "$it ${kwh((panelCounts[it] ?: 0) * 0.3)} kW" to Palette.faces.getValue(it) }
-    val others = listOf("Home usage" to Palette.usage, "Cloud cover" to Palette.muted, "Sun height" to Palette.sun)
+    val others = listOf("Home usage" to Palette.usage, "Sun height" to Palette.sun)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        (faces + others).chunked(3).forEach { row ->
-            Row {
-                row.forEach { (name, color) -> Box(Modifier.weight(1f)) { Key(name, color, null) } }
+        Row {
+            faces.forEach { (name, color) -> Box(Modifier.weight(1f)) { Key(name, color, null) } }
+        }
+        Row {
+            others.forEach { (name, color) -> Box(Modifier.weight(1f)) { Key(name, color, null) } }
+            // Cloud is a scale, not one colour, so its key is the ramp itself.
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(width = 22.dp, height = 10.dp)
+                    .background(Brush.horizontalGradient(listOf(Palette.sky(0.0), Palette.sky(100.0))), RoundedCornerShape(2.dp)))
+                Text("Clear to cloudy", style = MaterialTheme.typography.bodySmall, color = Palette.muted)
             }
         }
     }

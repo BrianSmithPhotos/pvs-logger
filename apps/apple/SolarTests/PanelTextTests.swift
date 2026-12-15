@@ -56,6 +56,14 @@ struct PeriodTests {
         #expect(SolarModel.dayKey(week.last!) == "2026-12-14")
     }
 
+    /// Clear is the pale end, overcast the dark end, half cloud half way.
+    @Test func skyRamp() {
+        #expect(Palette.skyRGB(cloudPct: 0) == Palette.clearSky.map { $0 / 255 })
+        #expect(Palette.skyRGB(cloudPct: 100) == Palette.overcastSky.map { $0 / 255 })
+        #expect(abs(Palette.skyRGB(cloudPct: 50)[0] - (0xC8 + 0x3A) / 2 / 255) < 1e-9)
+        #expect(Palette.skyRGB(cloudPct: 150) == Palette.skyRGB(cloudPct: 100))
+    }
+
     /// December 2026 starts on a Tuesday: two blanks when weeks start on Sunday, one on Monday.
     @Test func monthGridLeadsWithBlanks() throws {
         let day = try Date("2026-12-14T12:00:00-08:00", strategy: .iso8601)

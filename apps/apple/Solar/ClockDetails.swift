@@ -37,14 +37,15 @@ extension ClockView {
     /// Observed hours, then forecast hours (today only).
     private var forecastWeather: [HourWeather] { isToday ? day.forecast?.weather ?? [] : [] }
 
-    /// One segment per hour, more opaque the cloudier it was; forecast hours at half strength.
+    /// One segment per hour coloured like the sky: pale blue clear, dark slate overcast.
+    /// Forecast hours are a thinner band in the same colours, so colour always means cloud.
     func drawCloudRing(_ context: GraphicsContext, _ ring: ClockRing) {
-        for (hours, strength) in [(day.weather, 1.0), (forecastWeather, 0.5)] {
+        let inset = (R.cloudOuter - R.cloudInner) / 4
+        for (hours, pad) in [(day.weather, 0.0), (forecastWeather, inset)] {
             for w in hours {
                 guard let cloud = w.cloudPct else { continue }
                 let span = Double(w.hour) + 0.04...Double(w.hour) + 0.96
-                let opacity = (0.15 + 0.75 * cloud / 100) * strength
-                context.fill(ring.sector(span, R.cloudInner, R.cloudOuter), with: .color(Palette.muted.opacity(opacity)))
+                context.fill(ring.sector(span, R.cloudInner + pad, R.cloudOuter - pad), with: .color(Palette.sky(cloudPct: cloud)))
             }
         }
     }

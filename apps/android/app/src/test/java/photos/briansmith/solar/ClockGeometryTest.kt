@@ -87,4 +87,12 @@ class ClockGeometryTest {
         assertEquals(13.5, G.hour(at, zone), 0.0)
         assertTrue(G.hour(at, ZoneId.of("UTC")) > 13.5)   // the zone matters
     }
+
+    /** Clear is the pale end, overcast the dark end, half cloud half way. */
+    @Test fun skyRamp() {
+        assertEquals(G.CLEAR_SKY.map { it / 255 }, G.skyRGB(0.0))
+        assertEquals(G.OVERCAST_SKY.map { it / 255 }, G.skyRGB(100.0))
+        assertEquals((0xC8 + 0x3A) / 2.0 / 255, G.skyRGB(50.0)[0], 1e-9)
+        assertEquals(G.skyRGB(100.0), G.skyRGB(150.0))
+    }
 }

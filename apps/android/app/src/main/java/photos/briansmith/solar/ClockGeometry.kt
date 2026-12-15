@@ -28,6 +28,16 @@ object ClockGeometry {
         const val HOUR_LABEL = 368.0
     }
 
+    /** Cloud ring ends as RGB 0-255: a pale sky for clear, a dull slate for overcast. */
+    val CLEAR_SKY = listOf(0xC8, 0xE0, 0xF4).map(Int::toDouble)
+    val OVERCAST_SKY = listOf(0x3A, 0x41, 0x4C).map(Int::toDouble)
+
+    /** Sky colour (RGB 0-1) for a cloud cover, mixed straight between the two ends. */
+    fun skyRGB(cloudPct: Double): List<Double> {
+        val t = (cloudPct / 100).coerceIn(0.0, 1.0)
+        return CLEAR_SKY.zip(OVERCAST_SKY) { clear, overcast -> (clear + (overcast - clear) * t) / 255 }
+    }
+
     /** One shared scale for usage and solar, so equal bar lengths mean equal kW. */
     const val POINTS_PER_KW = 31.0
     /** Half-hour bins in a day, as /api/clock sends them. */

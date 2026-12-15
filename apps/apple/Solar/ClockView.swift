@@ -6,6 +6,22 @@ enum Palette {
     static let text = Color(red: 0xEC / 255, green: 0xE8 / 255, blue: 0xDF / 255)
     static let muted = Color(red: 0x9A / 255, green: 0xA1 / 255, blue: 0xAC / 255)
     static let usage = Color(red: 0x3A / 255, green: 0x86 / 255, blue: 0xF7 / 255)
+    /// Cloud ring ends: a pale sky for clear, a dull slate for overcast, so it reads like the sky itself.
+    /// Pale and greyed enough not to be taken for the saturated usage blue.
+    static let clearSky: [Double] = [0xC8, 0xE0, 0xF4]
+    static let overcastSky: [Double] = [0x3A, 0x41, 0x4C]
+
+    /// Sky colour for a cloud cover, mixed straight between the two ends.
+    static func skyRGB(cloudPct: Double) -> [Double] {
+        let t = min(max(cloudPct / 100, 0), 1)
+        return zip(clearSky, overcastSky).map { ($0 + ($1 - $0) * t) / 255 }
+    }
+
+    static func sky(cloudPct: Double) -> Color {
+        let c = skyRGB(cloudPct: cloudPct)
+        return Color(red: c[0], green: c[1], blue: c[2])
+    }
+
     /// The sun itself: yellower than the South face's orange, so the two never blur.
     static let sun = Color(red: 0xFF / 255, green: 0xD2 / 255, blue: 0x3F / 255)
     static let faces: [String: Color] = [
@@ -108,7 +124,7 @@ struct ClockView: View {
             guard let kW = forecast.solar(bin: i) else { continue }
             for (face, seg) in zip(ClockDay.faces, ClockGeometry.solarStack(kW: kW)) where seg.outer > seg.inner {
                 context.fill(ring.sector(ClockGeometry.binHours(i), seg.inner, seg.outer),
-                             with: .color(Palette.faces[face]!.opacity(0.3)))
+                             with: .color(Palette.faces[face]!.opacity(0.18)))
             }
         }
     }

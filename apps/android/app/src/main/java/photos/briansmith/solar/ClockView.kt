@@ -31,6 +31,10 @@ object Palette {
     val text = Color(0xFFECE8DF)
     val muted = Color(0xFF9AA1AC)
     val usage = Color(0xFF3A86F7)
+    /** Cloud cover coloured like the sky; pale and greyed enough not to be taken for the usage blue. */
+    fun sky(cloudPct: Double): Color =
+        ClockGeometry.skyRGB(cloudPct).let { (r, g, b) -> Color(r.toFloat(), g.toFloat(), b.toFloat()) }
+
     /** The sun itself: yellower than the South face's orange, so the two never blur. */
     val sun = Color(0xFFFFD23F)
     val faces = mapOf("South" to Color(0xFFF09343), "West" to Color(0xFFBB3FD9), "North" to Color(0xFF57C0CD))
@@ -169,7 +173,7 @@ class ClockPainter(
             if (hours.start < nowHour) continue
             val kW = forecast.solar(i) ?: continue
             ClockDay.FACES.zip(ClockGeometry.solarStack(kW)).forEach { (face, seg) ->
-                if (seg.outer > seg.inner) drawPath(ring.sector(hours, seg.inner, seg.outer), Palette.faces.getValue(face).copy(alpha = 0.3f))
+                if (seg.outer > seg.inner) drawPath(ring.sector(hours, seg.inner, seg.outer), Palette.faces.getValue(face).copy(alpha = 0.18f))
             }
         }
     }

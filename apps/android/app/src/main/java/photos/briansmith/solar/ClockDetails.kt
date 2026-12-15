@@ -55,14 +55,17 @@ fun ClockPainter.drawSunriseSunsetLabels() {
 
 private class SunLabel(val name: String, val hour: Double, val time: String, val azimuth: Double, val compass: String, val anchorX: Float)
 
-/** One segment per hour, more opaque the cloudier it was. */
+/**
+ * One segment per hour coloured like the sky: pale blue clear, dark slate overcast.
+ * Forecast hours are a thinner band in the same colours, so colour always means cloud.
+ */
 fun ClockPainter.drawCloudRing() {
-    for ((hours, strength) in listOf(day.weather to 1.0, forecastWeather to 0.5)) {
+    val inset = (R.CLOUD_OUTER - R.CLOUD_INNER) / 4
+    for ((hours, pad) in listOf(day.weather to 0.0, forecastWeather to inset)) {
         for (w in hours) {
             val cloud = w.cloudPct ?: continue
             val span = (w.hour + 0.04)..(w.hour + 0.96)
-            val alpha = ((0.15 + 0.75 * cloud / 100) * strength).toFloat()
-            drawPath(ring.sector(span, R.CLOUD_INNER, R.CLOUD_OUTER), Palette.muted.copy(alpha = alpha))
+            drawPath(ring.sector(span, R.CLOUD_INNER + pad, R.CLOUD_OUTER - pad), Palette.sky(cloud))
         }
     }
 }

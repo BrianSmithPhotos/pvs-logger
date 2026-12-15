@@ -122,9 +122,15 @@ struct DayPanel: View {
         let faceKeys = ClockDay.faces.map { face in
             (name: "\(face) \(kwh(Double(panelCounts[face] ?? 0) * 0.3)) kW", color: Palette.faces[face]!)
         }
-        let others = [(name: "Home usage", color: Palette.usage), ("Cloud cover", Palette.muted), ("Sun height", Palette.sun)]
+        let others = [(name: "Home usage", color: Palette.usage), ("Sun height", Palette.sun)]
+        // Cloud is a scale, not one colour, so its key is the ramp itself.
+        let cloud = LinearGradient(colors: [Palette.sky(cloudPct: 0), Palette.sky(cloudPct: 100)], startPoint: .leading, endPoint: .trailing)
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3), alignment: .leading, spacing: 8) {
             ForEach(faceKeys + others, id: \.name) { key($0.name, $0.color, nil) }
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 2).fill(cloud).frame(width: 22, height: 10)
+                Text("Clear to cloudy").foregroundStyle(Palette.muted)
+            }
         }
         .font(.inter(.footnote))
         .foregroundStyle(Palette.muted)
