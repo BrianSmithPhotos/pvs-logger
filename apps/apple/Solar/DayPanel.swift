@@ -40,6 +40,10 @@ struct DayPanel: View {
                 Text("Produced").foregroundStyle(Palette.muted)
                 Text(kwh(totals.producedKwh)).font(.grotesk(.title))
                 Text("kWh").foregroundStyle(Palette.muted)
+                Spacer()
+                if let forecast = clock.forecast, forecast.kwh >= 0.05 {
+                    Text("+\(kwh(forecast.kwh)) kWh forecast").font(.inter(.subheadline)).foregroundStyle(Palette.muted)
+                }
             }
             splitBar
             HStack {
@@ -81,12 +85,14 @@ struct DayPanel: View {
 
     private var weather: some View {
         let sun = clock.sun
-        let highLow = PanelText.highLow(clock.weather)
+        // Today's forecast covers the whole day; without one, the hours seen so far.
+        let highLow = clock.forecast.flatMap { PanelText.highLow(highC: $0.highC, lowC: $0.lowC) }
+            ?? PanelText.highLow(clock.weather).map { "H \($0.high)° L \($0.low)°" }
         let conditions = PanelText.conditions(cloudPct: weatherNow?.cloudPct, precipMm: weatherNow?.precipMm)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(weatherNow?.tempC.map { "\(ClockGeometry.fahrenheit($0))°F" } ?? "-").font(.grotesk(.title))
-                Text([conditions, highLow.map { "H \($0.high)° L \($0.low)°" } ?? ""]
+                Text([conditions, highLow ?? ""]
                     .filter { !$0.isEmpty }.joined(separator: " · "))
                     .foregroundStyle(Palette.muted)
             }
@@ -103,6 +109,9 @@ struct DayPanel: View {
                 Text(sun.position(at: now).map(PanelText.sunNow) ?? "Sun down")
             }
             .font(.inter(.subheadline))
+            if let tomorrow = clock.forecast?.tomorrow {
+                Text(PanelText.tomorrow(tomorrow)).font(.inter(.subheadline))
+            }
             Text("Weather data by Open-Meteo.com (CC BY 4.0)").font(.inter(.caption2)).foregroundStyle(Palette.muted)
         }
         .card()

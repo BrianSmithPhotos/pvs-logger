@@ -34,19 +34,24 @@ extension ClockView {
         }
     }
 
-    /// One segment per hour, more opaque the cloudier it was.
+    /// Observed hours, then forecast hours (today only).
+    private var forecastWeather: [HourWeather] { isToday ? day.forecast?.weather ?? [] : [] }
+
+    /// One segment per hour, more opaque the cloudier it was; forecast hours at half strength.
     func drawCloudRing(_ context: GraphicsContext, _ ring: ClockRing) {
-        for w in day.weather {
-            guard let cloud = w.cloudPct else { continue }
-            let hours = Double(w.hour) + 0.04...Double(w.hour) + 0.96
-            let opacity = 0.15 + 0.75 * cloud / 100
-            context.fill(ring.sector(hours, R.cloudInner, R.cloudOuter), with: .color(Palette.muted.opacity(opacity)))
+        for (hours, strength) in [(day.weather, 1.0), (forecastWeather, 0.5)] {
+            for w in hours {
+                guard let cloud = w.cloudPct else { continue }
+                let span = Double(w.hour) + 0.04...Double(w.hour) + 0.96
+                let opacity = (0.15 + 0.75 * cloud / 100) * strength
+                context.fill(ring.sector(span, R.cloudInner, R.cloudOuter), with: .color(Palette.muted.opacity(opacity)))
+            }
         }
     }
 
     /// Every 3 h, half way between the hour labels so they never collide.
     func drawTemperatures(_ context: GraphicsContext, _ ring: ClockRing) {
-        for w in day.weather where w.hour % 3 == 1 {
+        for w in day.weather + forecastWeather where w.hour % 3 == 1 {
             guard let c = w.tempC else { continue }
             let at = ring.point(R.temperature, Double(w.hour) + 0.5)
             context.draw(text("\(ClockGeometry.fahrenheit(c))°", 12, Palette.muted, ring), at: at)

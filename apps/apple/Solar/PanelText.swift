@@ -30,4 +30,18 @@ enum PanelText {
         guard let high = temps.max(), let low = temps.min() else { return nil }
         return (ClockGeometry.fahrenheit(high), ClockGeometry.fahrenheit(low))
     }
+
+    /// "H 60° L 45°" from a forecast's °C high and low.
+    static func highLow(highC: Double?, lowC: Double?) -> String? {
+        guard let highC, let lowC else { return nil }
+        return "H \(ClockGeometry.fahrenheit(highC))° L \(ClockGeometry.fahrenheit(lowC))°"
+    }
+
+    /// "Tomorrow about 7.9 kWh · Cloudy · H 60° L 45°".
+    static func tomorrow(_ estimate: DayEstimate) -> String {
+        let kwh = estimate.kwh.formatted(.number.precision(.fractionLength(1)))
+        return ["Tomorrow about \(kwh) kWh", conditions(cloudPct: estimate.cloudPct, precipMm: nil),
+                highLow(highC: estimate.highC, lowC: estimate.lowC) ?? ""]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+    }
 }

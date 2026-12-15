@@ -38,6 +38,7 @@ struct ClockView: View {
             drawTicks(context, ring)
             drawUsage(context, ring)
             drawSolar(context, ring)
+            drawForecastSolar(context, ring)
             // A firm horizon: bars grow in and out of it, and the sun path starts and ends on it.
             context.stroke(ring.circle(R.horizon), with: .color(.white.opacity(0.45)), lineWidth: 2 * scale)
             drawCloudRing(context, ring)
@@ -86,6 +87,19 @@ struct ClockView: View {
             for (face, seg) in zip(ClockDay.faces, ClockGeometry.solarStack(kW: day.solar(bin: i)))
             where seg.outer > seg.inner {
                 context.fill(ring.sector(hours, seg.inner, seg.outer), with: .color(Palette.faces[face]!))
+            }
+        }
+    }
+
+    /// Forecast solar in the half hours that start after now, faint so it reads as a guess.
+    private func drawForecastSolar(_ context: GraphicsContext, _ ring: ClockRing) {
+        guard isToday, let forecast = day.forecast else { return }
+        let nowHour = ClockGeometry.hour(of: now)
+        for i in 0..<ClockGeometry.binCount where ClockGeometry.binHours(i).lowerBound >= nowHour {
+            guard let kW = forecast.solar(bin: i) else { continue }
+            for (face, seg) in zip(ClockDay.faces, ClockGeometry.solarStack(kW: kW)) where seg.outer > seg.inner {
+                context.fill(ring.sector(ClockGeometry.binHours(i), seg.inner, seg.outer),
+                             with: .color(Palette.faces[face]!.opacity(0.3)))
             }
         }
     }

@@ -16,7 +16,11 @@ struct ClockDayTests {
       "sun": {"sunrise": "2026-12-14T07:00:00-08:00", "noon": "2026-12-14T12:00:00-08:00",
               "sunset": "2026-12-14T17:00:00-08:00", "sunrise_azimuth": 120, "sunrise_compass": "ESE",
               "sunset_azimuth": 240, "sunset_compass": "WSW", "noon_elevation": 30.0,
-              "path": [{"timestamp": "2026-12-14T12:00:00-08:00", "elevation": 30.0, "azimuth": 180.0}]}
+              "path": [{"timestamp": "2026-12-14T12:00:00-08:00", "elevation": 30.0, "azimuth": 180.0}]},
+      "forecast": {"solar_kw": {"North": [null, 0.05], "South": [null, 0.9], "West": [null, 0.3]},
+                   "kwh": 2.4, "weather": [{"hour": 13, "cloud_pct": 80.0, "temp_c": 13.0, "ghi_wm2": 300}],
+                   "high_c": 14.0, "low_c": 3.0,
+                   "tomorrow": {"kwh": 7.9, "cloud_pct": 60, "high_c": 15.3, "low_c": 7.2}}
     }
     """
 
@@ -39,6 +43,14 @@ struct ClockDayTests {
     @Test func decodesWeatherAndSun() {
         #expect(day.weather[0].ghiWm2 == 501)
         #expect(day.sun.noonElevation == 30)
+    }
+
+    @Test func decodesForecast() throws {
+        let forecast = try #require(day.forecast)
+        #expect(forecast.solar(bin: 0) == nil)
+        #expect(forecast.solar(bin: 1) == [0.9, 0.3, 0.05])
+        #expect(forecast.kwh == 2.4 && forecast.highC == 14 && forecast.weather[0].hour == 13)
+        #expect(forecast.tomorrow.kwh == 7.9 && forecast.tomorrow.cloudPct == 60)
     }
 
     /// 9:30 is half way from sunrise (7:00, 0°, 120°) to the noon point (30°, 180°).

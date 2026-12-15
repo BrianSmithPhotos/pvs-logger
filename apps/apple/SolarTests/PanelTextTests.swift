@@ -16,6 +16,14 @@ struct PanelTextTests {
         #expect(PanelText.conditions(cloudPct: nil, precipMm: nil) == "")
     }
 
+    /// 15.3 °C is 59.5 °F, rounded to 60; 7.2 °C is 45 °F.
+    @Test func tomorrowLine() {
+        let estimate = DayEstimate(kwh: 7.94, cloudPct: 85, highC: 15.3, lowC: 7.2)
+        #expect(PanelText.tomorrow(estimate) == "Tomorrow about 7.9 kWh · Cloudy · H 60° L 45°")
+        let bare = DayEstimate(kwh: 0, cloudPct: nil, highC: nil, lowC: nil)
+        #expect(PanelText.tomorrow(bare) == "Tomorrow about 0.0 kWh")
+    }
+
     @Test func highLowSkipsMissingHours() {
         let weather = [
             HourWeather(hour: 6, cloudPct: nil, tempC: 5, ghiWm2: nil),

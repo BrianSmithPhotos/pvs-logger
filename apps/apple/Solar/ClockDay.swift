@@ -8,6 +8,7 @@ struct ClockDay: Decodable {
     let totals: ClockTotals
     let weather: [HourWeather]
     let sun: Sun
+    let forecast: ClockForecast?    // today only
 
     /// Faces in stacking order, from the horizon out.
     static let faces = ["South", "West", "North"]
@@ -25,6 +26,29 @@ struct ClockTotals: Decodable {
     let fromGridKwh: Double
     let toGridKwh: Double
     let selfUsePct: Double?
+}
+
+/// The rest of today and tomorrow, from the Open-Meteo forecast and each face's fitted factor.
+struct ClockForecast: Decodable {
+    let solarKw: [String: [Double?]] // roof face -> 48 half hours; nil where nothing is forecast
+    let kwh: Double                  // still to come today
+    let weather: [HourWeather]       // hours not yet observed
+    let highC: Double?
+    let lowC: Double?
+    let tomorrow: DayEstimate
+
+    /// Forecast kW of each face in bin `index`, in stacking order; nil if none.
+    func solar(bin index: Int) -> [Double]? {
+        let kws = ClockDay.faces.map { solarKw[$0]?[index] ?? nil }
+        return kws.contains(nil) ? nil : kws.map { $0! }
+    }
+}
+
+struct DayEstimate: Decodable {
+    let kwh: Double
+    let cloudPct: Double?            // mean while the sun is up
+    let highC: Double?
+    let lowC: Double?
 }
 
 struct HourWeather: Decodable {
