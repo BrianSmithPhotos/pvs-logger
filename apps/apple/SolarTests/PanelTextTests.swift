@@ -56,6 +56,21 @@ struct PeriodTests {
         #expect(SolarModel.dayKey(week.last!) == "2026-12-14")
     }
 
+    /// December 2026 starts on a Tuesday: two blanks when weeks start on Sunday, one on Monday.
+    @Test func monthGridLeadsWithBlanks() throws {
+        let day = try Date("2026-12-14T12:00:00-08:00", strategy: .iso8601)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        calendar.firstWeekday = 1
+        let sunday = Period.monthGrid(containing: day, calendar: calendar)
+        #expect(sunday.prefix(2).allSatisfy { $0 == nil } && sunday[2] != nil)
+        #expect(sunday.compactMap { $0 }.count == 31)
+        calendar.firstWeekday = 2
+        #expect(Period.monthGrid(containing: day, calendar: calendar).firstIndex { $0 != nil } == 1)
+        calendar.locale = Locale(identifier: "en_US")
+        #expect(Period.weekdayHeadings(calendar: calendar).first == "Mon")
+    }
+
     /// The interval style puts thin spaces (U+2009) around the en dash.
     @Test func titleAcrossMonthEnd() throws {
         let end = try Date("2026-12-04T12:00:00-08:00", strategy: .iso8601)

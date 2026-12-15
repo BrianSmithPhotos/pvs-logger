@@ -10,6 +10,8 @@ struct WeekSummary {
 
     var producedKwh: Double { days.map(\.clock.totals.producedKwh).reduce(0, +) }
     var usedKwh: Double { days.map(\.clock.totals.usedKwh).reduce(0, +) }
+    /// Imported less exported, as the meter counts them: negative means a net export.
+    var netFromGridKwh: Double { days.map { $0.clock.totals.fromGridKwh - $0.clock.totals.toGridKwh }.reduce(0, +) }
 
     /// Direct solar over all usage, so a heavy-use day counts for more than a light one:
     /// each day's direct solar is its self-use share of its own usage.

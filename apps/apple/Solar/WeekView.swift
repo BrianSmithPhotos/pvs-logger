@@ -39,24 +39,33 @@ extension WeekView {
         let kwh = { (v: Double) in v.formatted(.number.precision(.fractionLength(1))) }
         return Grid(horizontalSpacing: 12, verticalSpacing: 12) {
             GridRow {
-                total("Produced", Palette.faces["South"]!, kwh(summary.producedKwh), "kWh")
-                total("Used", Palette.usage, kwh(summary.usedKwh), "kWh")
+                TotalCard(title: "Produced", color: Palette.faces["South"]!, value: kwh(summary.producedKwh), unit: "kWh")
+                TotalCard(title: "Used", color: Palette.usage, value: kwh(summary.usedKwh), unit: "kWh")
             }
             GridRow {
-                total("Self-use", Palette.text, summary.selfUsePct.map { "\(Int($0.rounded()))" } ?? "-", "%")
+                TotalCard(title: "Self-use", color: Palette.text, value: summary.selfUsePct.map { "\(Int($0.rounded()))" } ?? "-", unit: "%")
                 if let best = summary.best {
-                    total("Best day", Palette.muted, best.date.formatted(.dateTime.weekday(.abbreviated)), "",
-                          note: ["\(kwh(best.clock.totals.producedKwh)) kWh",
-                                 PanelText.conditions(cloudPct: best.clock.daylightCloud, precipMm: nil)]
-                            .filter { !$0.isEmpty }.joined(separator: " · "))
+                    TotalCard(title: "Best day", color: Palette.muted, value: best.date.formatted(.dateTime.weekday(.abbreviated)), unit: "",
+                              note: ["\(kwh(best.clock.totals.producedKwh)) kWh",
+                                     PanelText.conditions(cloudPct: best.clock.daylightCloud, precipMm: nil)]
+                                .filter { !$0.isEmpty }.joined(separator: " · "))
                 } else {
-                    total("Best day", Palette.muted, "-", "")
+                    TotalCard(title: "Best day", color: Palette.muted, value: "-", unit: "")
                 }
             }
         }
     }
+}
 
-    private func total(_ title: String, _ color: Color, _ value: String, _ unit: String, note: String? = nil) -> some View {
+/// A titled total: colour key, big number and unit, and an optional note under it.
+struct TotalCard: View {
+    let title: String
+    let color: Color
+    let value: String
+    let unit: String
+    var note: String? = nil
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 10, height: 10)

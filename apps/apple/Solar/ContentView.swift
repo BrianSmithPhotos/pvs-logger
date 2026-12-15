@@ -55,7 +55,7 @@ struct ContentView: View {
                         TimelineView(.everyMinute) { WeekView(model: model, now: $0.date) }
                     }
                     if tab == .month {
-                        Text("Month: coming next").foregroundStyle(Palette.muted)
+                        TimelineView(.everyMinute) { MonthView(model: model, now: $0.date) }
                     }
                     if tab == .day, dayView == .clock, let clock = model.clock {
                         let landscape = geo.size.width > geo.size.height

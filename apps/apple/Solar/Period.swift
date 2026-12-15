@@ -8,6 +8,22 @@ enum Period {
         return (0..<7).reversed().map { calendar.date(byAdding: .day, value: -$0, to: end)! }
     }
 
+    /// Every day of the month containing `day`, led by nil blanks so the 1st falls
+    /// under its weekday in a grid whose first column is the calendar's first weekday.
+    static func monthGrid(containing day: Date, calendar: Calendar = .current) -> [Date?] {
+        let first = calendar.dateInterval(of: .month, for: day)!.start
+        let count = calendar.range(of: .day, in: .month, for: first)!.count
+        let blanks = (calendar.component(.weekday, from: first) - calendar.firstWeekday + 7) % 7
+        let days = (0..<count).map { calendar.date(byAdding: .day, value: $0, to: first)! }
+        return Array(repeating: nil, count: blanks) + days
+    }
+
+    /// Weekday headings for that grid: "Sun", "Mon", ... from the calendar's first weekday.
+    static func weekdayHeadings(calendar: Calendar = .current) -> [String] {
+        let names = calendar.shortWeekdaySymbols
+        return (0..<7).map { names[(calendar.firstWeekday - 1 + $0) % 7] }
+    }
+
     /// "December 8 – 14" in US English: the interval style puts day and month in the
     /// locale's order and names the month once when both ends share it.
     static func title(_ days: [Date], locale: Locale = .current) -> String {

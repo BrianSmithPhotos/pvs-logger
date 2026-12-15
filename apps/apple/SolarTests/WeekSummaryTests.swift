@@ -7,7 +7,7 @@ struct WeekSummaryTests {
     static func day(produced: Double, used: Double, selfUse: Double?, logged: Bool = true) -> ClockDay {
         ClockDay(date: "2026-12-14", usageKw: [logged ? 0.5 : nil], solarKw: [:],
                  totals: ClockTotals(producedKwh: produced, faceKwh: [:], usedKwh: used,
-                                     fromGridKwh: 0, toGridKwh: 0, selfUsePct: selfUse),
+                                     fromGridKwh: 7.8, toGridKwh: 3.5, selfUsePct: selfUse),
                  weather: [], sun: ClockDayTests().day.sun, forecast: nil)
     }
 
@@ -27,6 +27,13 @@ struct WeekSummaryTests {
                                    (d3, Self.day(produced: 2, used: 8, selfUse: 25))])
         #expect(summary.days.count == 1 && summary.producedKwh == 2)
         #expect(summary.selfUsePct == 25)
+    }
+
+    /// 7.8 in and 3.5 out on each of two days: 8.6 kWh net from the grid.
+    @Test func netFromGridSubtractsExports() {
+        let summary = WeekSummary([(d1, Self.day(produced: 1, used: 1, selfUse: nil)),
+                                   (d2, Self.day(produced: 1, used: 1, selfUse: nil))])
+        #expect(abs(summary.netFromGridKwh - 8.6) < 1e-9)
     }
 
     @Test func noDaysMeansNoSelfUse() {
