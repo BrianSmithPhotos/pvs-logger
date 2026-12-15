@@ -42,6 +42,7 @@ fun SolarScreen(model: SolarModel, padding: PaddingValues, onServerSaved: () -> 
     ) {
         Header(model, onServerSaved)
         model.error?.let { Text("${model.server}: $it", color = MaterialTheme.colorScheme.error) }
+        model.clock?.let { ClockView(it, model.latest?.system?.netP) }
         model.latest?.system?.let { NowTiles(it) }
         model.today?.let { day ->
             TodayTotals(day)

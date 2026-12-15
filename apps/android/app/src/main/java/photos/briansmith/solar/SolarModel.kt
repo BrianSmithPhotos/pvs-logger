@@ -28,6 +28,8 @@ class SolarModel(private val prefs: SharedPreferences) {
         private set
     var today by mutableStateOf<Day?>(null)
         private set
+    var clock by mutableStateOf<ClockDay?>(null)
+        private set
     var error by mutableStateOf<String?>(null)
         private set
 
@@ -40,7 +42,9 @@ class SolarModel(private val prefs: SharedPreferences) {
         try {
             latest = Api.latest(get("latest"))
             // LocalDate.now() is the phone's local day, so evenings ask for today, not tomorrow.
-            today = Api.day(get("day/${LocalDate.now()}"))
+            val date = LocalDate.now()
+            today = Api.day(get("day/$date"))
+            clock = Api.clock(get("clock/$date"))
             error = null
         } catch (e: IOException) {
             error = e.message ?: e.javaClass.simpleName

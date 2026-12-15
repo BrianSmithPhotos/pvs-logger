@@ -1,0 +1,108 @@
+package photos.briansmith.solar
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlin.math.abs
+import photos.briansmith.solar.ClockGeometry.Radius as R
+
+/*
+ * The Day clock's outer details, as in the Apple app's ClockDetails.swift:
+ * sunrise/sunset lines and labels, cloud ring, temperatures, sun path,
+ * sun marker and centre readout. Sizes are design units, scaled by the ring.
+ */
+
+private val sunOrange = Palette.faces.getValue("South")
+/** h:mm with no am/pm, e.g. 7:18 and 4:51, as on the design. */
+private val shortTime = DateTimeFormatter.ofPattern("h:mm").withZone(ZoneId.systemDefault())
+private val clockTime = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
+
+fun ClockPainter.drawSunriseSunsetLines() {
+    val dash = PathEffect.dashPathEffect(floatArrayOf(4 * ring.scale, 4 * ring.scale))
+    for (at in listOf(day.sun.sunrise, day.sun.sunset)) {
+        val hour = ClockGeometry.hour(at)
+        drawLine(sunOrange.copy(alpha = 0.7f), ring.point(R.CENTRE, hour), ring.point(304.0, hour),
+            strokeWidth = 1.dp.toPx(), pathEffect = dash)
+    }
+}
+
+/**
+ * "Sunrise 7:18" over "119° ESE", just outside the daylight wedge. The text runs
+ * outward from just beyond the horizon, so it never crosses the ring or the usage
+ * bars (sunrise is on the left, sunset the right).
+ */
+fun ClockPainter.drawSunriseSunsetLabels() {
+    val sun = day.sun
+    val labels = listOf(
+        SunLabel("Sunrise", ClockGeometry.hour(sun.sunrise) - 0.55, shortTime.format(sun.sunrise), sun.sunriseAzimuth, sun.sunriseCompass, 1f),
+        SunLabel("Sunset", ClockGeometry.hour(sun.sunset) + 0.55, shortTime.format(sun.sunset), sun.sunsetAzimuth, sun.sunsetCompass, 0f),
+    )
+    for (l in labels) {
+        val at = ring.point(R.HORIZON + 8, l.hour)
+        text("${l.name} ${l.time}", 13, Palette.text, at, l.anchorX, anchorY = 1f, halo = true)
+        text("${l.azimuth.toInt()}° ${l.compass}", 11, Palette.muted, at, l.anchorX, anchorY = 0f, halo = true)
+    }
+}
+
+private class SunLabel(val name: String, val hour: Double, val time: String, val azimuth: Double, val compass: String, val anchorX: Float)
+
+/** One segment per hour, more opaque the cloudier it was. */
+fun ClockPainter.drawCloudRing() {
+    for (w in day.weather) {
+        val cloud = w.cloudPct ?: continue
+        val hours = (w.hour + 0.04)..(w.hour + 0.96)
+        val alpha = (0.15 + 0.75 * cloud / 100).toFloat()
+        drawPath(ring.sector(hours, R.CLOUD_INNER, R.CLOUD_OUTER), Palette.muted.copy(alpha = alpha))
+    }
+}
+
+/** Every 3 h, half way between the hour labels so they never collide. */
+fun ClockPainter.drawTemperatures() {
+    for (w in day.weather.filter { it.hour % 3 == 1 }) {
+        val c = w.tempC ?: continue
+        text("${ClockGeometry.fahrenheit(c)}°", 12, Palette.muted, ring.point(R.TEMPERATURE, w.hour + 0.5))
+    }
+}
+
+/** Today's path from horizon to horizon: a thin line, so the solar bars it crosses stay clear. */
+fun ClockPainter.drawSunPath() {
+    val path = day.sun.track({ it.elevation }, 0.0, 0.0).map { (hour, e) -> ClockGeometry.sunRadius(e) to hour }
+    drawPath(ring.line(path), Color.White.copy(alpha = 0.8f), style = Stroke(1.dp.toPx()))
+}
+
+/** Sun-yellow dot on today's path at the current time, while the sun is up. */
+fun ClockPainter.drawSunMarker() {
+    if (!isToday) return
+    val sun = day.sun.position(now) ?: return
+    val at = ring.point(ClockGeometry.sunRadius(sun.elevation), ClockGeometry.hour(now))
+    drawCircle(Palette.sun, 6 * ring.scale, at)
+    drawCircle(Color.White, 6 * ring.scale, at, style = Stroke(1.5f * ring.scale))
+}
+
+/** Grid power now, the time, and where the sun is. */
+fun ClockPainter.drawCentre(netKw: Double?) {
+    if (!isToday || netKw == null) return
+    val exporting = netKw < 0
+    val c = ring.centre
+    val s = ring.scale
+    val value = buildAnnotatedString {
+        withStyle(SpanStyle(fontSize = (44 * s).toSp())) { append("%.2f".format(abs(netKw))) }
+        withStyle(SpanStyle(fontSize = (20 * s).toSp())) { append(" kW") }
+    }
+    text(if (exporting) "Exporting now" else "Importing now", 14, Palette.muted, Offset(c.x, c.y - 42 * s))
+    text(value, 44, if (exporting) sunOrange else Palette.text, c)
+    text(clockTime.format(now), 14, Palette.muted, Offset(c.x, c.y + 34 * s))
+    day.sun.position(now)?.let { text(sunNow(it), 13, Palette.sun, Offset(c.x, c.y + 60 * s)) }
+}
+
+/** "Sun 12° up, 181° S", as on the Apple app. */
+fun sunNow(sun: SunPoint): String =
+    "Sun ${sun.elevation.toInt()}° up, ${sun.azimuth.toInt()}° ${ClockGeometry.compass(sun.azimuth)}"
