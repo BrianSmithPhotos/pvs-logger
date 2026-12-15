@@ -51,7 +51,7 @@ fun DayHeader(clock: ClockDay) {
 fun DayCards(clock: ClockDay, weatherNow: WeatherRow?, panelCounts: Map<String, Int>) {
     val totals = clock.totals
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Produced(totals)
+        Produced(totals, clock.forecast?.kwh)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Stat("Used", Palette.usage, kwh(totals.usedKwh), "kWh")
             Stat("Self-use", Palette.text, totals.selfUsePct?.let { "%.0f".format(it) } ?: "-", "%")
@@ -63,12 +63,15 @@ fun DayCards(clock: ClockDay, weatherNow: WeatherRow?, panelCounts: Map<String, 
 }
 
 @Composable
-private fun Produced(totals: ClockTotals) {
+private fun Produced(totals: ClockTotals, forecastKwh: Double?) {
     Card {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Muted("Produced", Modifier.alignByBaseline())
             Big(kwh(totals.producedKwh), Modifier.alignByBaseline())
-            Muted("kWh", Modifier.alignByBaseline())
+            Muted("kWh", Modifier.alignByBaseline().weight(1f))
+            if (forecastKwh != null && forecastKwh >= 0.05) {
+                Muted("+${kwh(forecastKwh)} kWh forecast", Modifier.alignByBaseline())
+            }
         }
         SplitBar(totals.faceKwh)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -104,7 +107,9 @@ private fun RowScope.Stat(title: String, color: Color, value: String, unit: Stri
 @Composable
 private fun Weather(clock: ClockDay, now: WeatherRow?) {
     val sun = clock.sun
-    val highLow = PanelText.highLow(clock.weather)?.let { (h, l) -> "H $h° L $l°" }
+    // Today's forecast covers the whole day; without one, the hours seen so far.
+    val highLow = clock.forecast?.let { PanelText.highLow(it.highC, it.lowC) }
+        ?: PanelText.highLow(clock.weather)?.let { (h, l) -> "H $h° L $l°" }
     val summary = listOfNotNull(PanelText.conditions(now?.cloudPct, now?.precipMm), highLow)
         .filter { it.isNotEmpty() }.joinToString(" · ")
     Card {
@@ -117,6 +122,7 @@ private fun Weather(clock: ClockDay, now: WeatherRow?) {
         // Kept for a later panel-efficiency study: what the panels could have had.
         Pair("Solar radiation ${now?.ghiWm2?.let { "${it.toInt()} W/m²" } ?: "-"}",
             sun.position(Instant.now())?.let(PanelText::sunNow) ?: "Sun down").let { SmallRow(it) }
+        clock.forecast?.let { Text(PanelText.tomorrow(it.tomorrow), style = MaterialTheme.typography.bodyMedium) }
         Text("Weather data by Open-Meteo.com (CC BY 4.0)", style = MaterialTheme.typography.labelSmall, color = Palette.muted)
     }
 }

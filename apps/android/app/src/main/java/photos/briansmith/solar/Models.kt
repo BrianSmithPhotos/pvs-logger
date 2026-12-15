@@ -141,10 +141,28 @@ object Api {
                 totals.getDouble("used_kwh"), totals.getDouble("from_grid_kwh"), totals.getDouble("to_grid_kwh"),
                 totals.number("self_use_pct"),
             ),
-            weather = json.getJSONArray("weather").objects().map {
-                HourWeather(it.getInt("hour"), it.number("cloud_pct"), it.number("temp_c"), it.number("ghi_wm2"))
-            },
+            weather = hours(json.getJSONArray("weather")),
             sun = sun(json.getJSONObject("sun")),
+            forecast = json.optJSONObject("forecast")?.let(::forecast),
+        )
+    }
+
+    private fun hours(a: JSONArray) = a.objects().map {
+        HourWeather(it.getInt("hour"), it.number("cloud_pct"), it.number("temp_c"), it.number("ghi_wm2"))
+    }
+
+    private fun forecast(o: JSONObject): ClockForecast {
+        val solar = o.getJSONObject("solar_kw")
+        val tomorrow = o.getJSONObject("tomorrow")
+        return ClockForecast(
+            solarKw = solar.keys().asSequence().associateWith { face ->
+                solar.getJSONArray(face).let { a -> (0 until a.length()).map { if (a.isNull(it)) null else a.getDouble(it) } }
+            },
+            kwh = o.getDouble("kwh"),
+            weather = hours(o.getJSONArray("weather")),
+            highC = o.number("high_c"), lowC = o.number("low_c"),
+            tomorrow = DayEstimate(tomorrow.getDouble("kwh"), tomorrow.number("cloud_pct"),
+                tomorrow.number("high_c"), tomorrow.number("low_c")),
         )
     }
 

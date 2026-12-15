@@ -19,7 +19,11 @@ class ClockDayTest {
           "sun": {"sunrise": "2026-12-14T07:00:00-08:00", "noon": "2026-12-14T12:00:00-08:00",
                   "sunset": "2026-12-14T17:00:00-08:00", "sunrise_azimuth": 120, "sunrise_compass": "ESE",
                   "sunset_azimuth": 240, "sunset_compass": "WSW", "noon_elevation": 30.0,
-                  "path": [{"timestamp": "2026-12-14T12:00:00-08:00", "elevation": 30.0, "azimuth": 180.0}]}
+                  "path": [{"timestamp": "2026-12-14T12:00:00-08:00", "elevation": 30.0, "azimuth": 180.0}]},
+          "forecast": {"solar_kw": {"North": [null, 0.05], "South": [null, 0.9], "West": [null, 0.3]},
+                       "kwh": 2.4, "weather": [{"hour": 13, "cloud_pct": 80.0, "temp_c": 13.0, "ghi_wm2": 300}],
+                       "high_c": 14.0, "low_c": 3.0,
+                       "tomorrow": {"kwh": 7.9, "cloud_pct": 60, "high_c": 15.3, "low_c": 7.2}}
         }
         """,
     )
@@ -36,6 +40,16 @@ class ClockDayTest {
 
     @Test fun solarBinIsInStackingOrder() {
         assertEquals(listOf(0.8, 0.4, 0.1), day.solar(1))   // South, West, North
+    }
+
+    @Test fun decodesForecast() {
+        val forecast = day.forecast!!
+        assertNull(forecast.solar(0))
+        assertEquals(listOf(0.9, 0.3, 0.05), forecast.solar(1))
+        assertEquals(2.4, forecast.kwh, 0.0)
+        assertEquals(13, forecast.weather[0].hour)
+        assertEquals(7.9, forecast.tomorrow.kwh, 0.0)
+        assertEquals(60.0, forecast.tomorrow.cloudPct!!, 0.0)
     }
 
     @Test fun decodesWeatherAndSun() {

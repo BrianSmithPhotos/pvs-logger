@@ -8,6 +8,7 @@ data class ClockDay(
     val totals: ClockTotals,
     val weather: List<HourWeather>,
     val sun: Sun,
+    val forecast: ClockForecast? = null,    // today only
 ) {
     /** kW of each face in bin [index], in stacking order. */
     fun solar(bin: Int): List<Double> = FACES.map { solarKw[it]?.getOrNull(bin) ?: 0.0 }
@@ -25,6 +26,29 @@ data class ClockTotals(
     val fromGridKwh: Double,
     val toGridKwh: Double,
     val selfUsePct: Double?,
+)
+
+/** The rest of today and tomorrow, from the Open-Meteo forecast and each face's fitted factor. */
+data class ClockForecast(
+    val solarKw: Map<String, List<Double?>>, // roof face -> 48 half hours; null where nothing is forecast
+    val kwh: Double,                         // still to come today
+    val weather: List<HourWeather>,          // hours not yet observed
+    val highC: Double?,
+    val lowC: Double?,
+    val tomorrow: DayEstimate,
+) {
+    /** Forecast kW of each face in bin [index], in stacking order; null if none. */
+    fun solar(index: Int): List<Double>? {
+        val kws = ClockDay.FACES.map { solarKw[it]?.getOrNull(index) }
+        return if (kws.any { it == null }) null else kws.map { it!! }
+    }
+}
+
+data class DayEstimate(
+    val kwh: Double,
+    val cloudPct: Double?,                   // mean while the sun is up
+    val highC: Double?,
+    val lowC: Double?,
 )
 
 data class HourWeather(

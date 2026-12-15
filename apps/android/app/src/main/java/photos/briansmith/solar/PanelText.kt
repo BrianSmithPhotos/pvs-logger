@@ -31,6 +31,17 @@ object PanelText {
         return ClockGeometry.fahrenheit(temps.max()) to ClockGeometry.fahrenheit(temps.min())
     }
 
+    /** "H 60° L 45°" from a forecast's °C high and low. */
+    fun highLow(highC: Double?, lowC: Double?): String? =
+        if (highC == null || lowC == null) null
+        else "H ${ClockGeometry.fahrenheit(highC)}° L ${ClockGeometry.fahrenheit(lowC)}°"
+
+    /** "Tomorrow about 7.9 kWh · Cloudy · H 60° L 45°". */
+    fun tomorrow(estimate: DayEstimate): String =
+        listOf("Tomorrow about ${kwh(estimate.kwh)} kWh", conditions(estimate.cloudPct, null),
+            highLow(estimate.highC, estimate.lowC) ?: "")
+            .filter { it.isNotEmpty() }.joinToString(" · ")
+
     /** One decimal place, as every kWh on the cards. */
     fun kwh(value: Double): String = "%.1f".format(value)
 }

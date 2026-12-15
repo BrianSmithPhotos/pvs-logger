@@ -30,6 +30,12 @@ class PanelTextTest {
         assertNull(PanelText.highLow(emptyList()))
     }
 
+    /** 15.3 C is 59.5 F, rounded to 60; 7.2 C is 45 F. */
+    @Test fun tomorrowLine() {
+        assertEquals("Tomorrow about 7.9 kWh · Cloudy · H 60° L 45°", PanelText.tomorrow(DayEstimate(7.94, 85.0, 15.3, 7.2)))
+        assertEquals("Tomorrow about 0.0 kWh", PanelText.tomorrow(DayEstimate(0.0, null, null, null)))
+    }
+
     @Test fun sunNowNamesTheCompassPoint() {
         assertEquals("Sun 16° up, 220° SW", PanelText.sunNow(SunPoint(Instant.EPOCH, 16.4, 220.2)))
     }

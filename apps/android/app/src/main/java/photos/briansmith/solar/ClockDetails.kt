@@ -57,17 +57,23 @@ private class SunLabel(val name: String, val hour: Double, val time: String, val
 
 /** One segment per hour, more opaque the cloudier it was. */
 fun ClockPainter.drawCloudRing() {
-    for (w in day.weather) {
-        val cloud = w.cloudPct ?: continue
-        val hours = (w.hour + 0.04)..(w.hour + 0.96)
-        val alpha = (0.15 + 0.75 * cloud / 100).toFloat()
-        drawPath(ring.sector(hours, R.CLOUD_INNER, R.CLOUD_OUTER), Palette.muted.copy(alpha = alpha))
+    for ((hours, strength) in listOf(day.weather to 1.0, forecastWeather to 0.5)) {
+        for (w in hours) {
+            val cloud = w.cloudPct ?: continue
+            val span = (w.hour + 0.04)..(w.hour + 0.96)
+            val alpha = ((0.15 + 0.75 * cloud / 100) * strength).toFloat()
+            drawPath(ring.sector(span, R.CLOUD_INNER, R.CLOUD_OUTER), Palette.muted.copy(alpha = alpha))
+        }
     }
 }
 
+/** Forecast hours not yet observed, today only. */
+private val ClockPainter.forecastWeather: List<HourWeather>
+    get() = if (isToday) day.forecast?.weather.orEmpty() else emptyList()
+
 /** Every 3 h, half way between the hour labels so they never collide. */
 fun ClockPainter.drawTemperatures() {
-    for (w in day.weather.filter { it.hour % 3 == 1 }) {
+    for (w in (day.weather + forecastWeather).filter { it.hour % 3 == 1 }) {
         val c = w.tempC ?: continue
         text("${ClockGeometry.fahrenheit(c)}°", 18, Palette.muted, ring.point(R.TEMPERATURE, w.hour + 0.5))
     }

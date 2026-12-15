@@ -103,6 +103,7 @@ class ClockPainter(
         drawTicks()
         drawUsage()
         drawSolar()
+        drawForecastSolar()
         // A firm horizon: bars grow in and out of it, and the sun path starts and ends on it.
         drawCircle(Color.White.copy(alpha = 0.45f), (R.HORIZON * ring.scale).toFloat(), ring.centre, style = Stroke(2 * ring.scale))
         drawCloudRing()
@@ -144,6 +145,20 @@ class ClockPainter(
             val hours = ClockGeometry.binHours(i)
             ClockDay.FACES.zip(ClockGeometry.solarStack(day.solar(i))).forEach { (face, seg) ->
                 if (seg.outer > seg.inner) drawPath(ring.sector(hours, seg.inner, seg.outer), Palette.faces.getValue(face))
+            }
+        }
+    }
+
+    /** Forecast solar in the half hours that start after now, faint so it reads as a guess. */
+    private fun drawForecastSolar() {
+        val forecast = day.forecast?.takeIf { isToday } ?: return
+        val nowHour = ClockGeometry.hour(now)
+        for (i in 0 until ClockGeometry.BIN_COUNT) {
+            val hours = ClockGeometry.binHours(i)
+            if (hours.start < nowHour) continue
+            val kW = forecast.solar(i) ?: continue
+            ClockDay.FACES.zip(ClockGeometry.solarStack(kW)).forEach { (face, seg) ->
+                if (seg.outer > seg.inner) drawPath(ring.sector(hours, seg.inner, seg.outer), Palette.faces.getValue(face).copy(alpha = 0.3f))
             }
         }
     }
