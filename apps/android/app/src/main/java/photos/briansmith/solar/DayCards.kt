@@ -75,8 +75,11 @@ private fun Produced(totals: ClockTotals, forecastKwh: Double?) {
             }
         }
         SplitBar(totals.faceKwh)
+        // Percentages, not kWh: the panel counters run a little under the meter, so their
+        // kWh would not add up to Produced above.
+        val shares = PanelText.shares(ClockDay.FACES.map { totals.faceKwh[it] ?: 0.0 })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            ClockDay.FACES.forEach { Key(it, Palette.faces.getValue(it), kwh(totals.faceKwh[it] ?: 0.0)) }
+            ClockDay.FACES.forEachIndexed { i, face -> Key(face, Palette.faces.getValue(face), shares?.let { "${it[i]}%" } ?: "-") }
         }
     }
 }

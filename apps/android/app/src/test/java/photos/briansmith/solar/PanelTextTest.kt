@@ -31,6 +31,13 @@ class PanelTextTest {
     }
 
     /** 15.3 C is 59.5 F, rounded to 60; 7.2 C is 45 F. */
+    /** 70.6 / 20.7 / 8.7 rounds to 71 / 21 / 9 = 101; floors give 98, and the two largest remainders (.7, .7) take the last points: 70 / 21 / 9. */
+    @Test fun sharesTotal100() {
+        assertEquals(listOf(70, 21, 9), PanelText.shares(listOf(7.06, 2.07, 0.87)))
+        assertEquals(listOf(34, 33, 33), PanelText.shares(listOf(1.0, 1.0, 1.0)))
+        assertEquals(null, PanelText.shares(listOf(0.0, 0.0, 0.0)))
+    }
+
     @Test fun tomorrowLine() {
         assertEquals("Tomorrow about 7.9 kWh · Cloudy · H 60° L 45°", PanelText.tomorrow(DayEstimate(7.94, 85.0, 15.3, 7.2)))
         assertEquals("Tomorrow about 0.0 kWh", PanelText.tomorrow(DayEstimate(0.0, null, null, null)))

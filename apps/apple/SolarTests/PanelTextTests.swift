@@ -56,6 +56,13 @@ struct PeriodTests {
         #expect(SolarModel.dayKey(week.last!) == "2026-12-14")
     }
 
+    /// 70.6 / 20.7 / 8.7 rounds to 71 / 21 / 9 = 101; floors give 98, and the two largest remainders (.7, .7) take the last points: 70 / 21 / 9.
+    @Test func sharesTotal100() {
+        #expect(PanelText.shares([7.06, 2.07, 0.87]) == [70, 21, 9])
+        #expect(PanelText.shares([1, 1, 1]) == [34, 33, 33])
+        #expect(PanelText.shares([0, 0, 0]) == nil)
+    }
+
     /// Clear is the pale end, overcast the dark end, half cloud half way.
     @Test func skyRamp() {
         #expect(Palette.skyRGB(cloudPct: 0) == Palette.clearSky.map { $0 / 255 })

@@ -44,4 +44,16 @@ enum PanelText {
                 highLow(highC: estimate.highC, lowC: estimate.lowC) ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }
+
+    /// Whole percentages of [values] that total exactly 100: round down, then give the
+    /// leftover points to the largest remainders. Nil when there is nothing to share.
+    static func shares(_ values: [Double]) -> [Int]? {
+        let total = values.reduce(0, +)
+        guard total > 0 else { return nil }
+        let exact = values.map { $0 / total * 100 }
+        var out = exact.map { Int($0) }
+        let byRemainder = exact.indices.sorted { exact[$0] - Double(out[$0]) > exact[$1] - Double(out[$1]) }
+        for i in byRemainder.prefix(100 - out.reduce(0, +)) { out[i] += 1 }
+        return out
+    }
 }

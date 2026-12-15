@@ -46,9 +46,12 @@ struct DayPanel: View {
                 }
             }
             splitBar
+            // Percentages, not kWh: the panel counters run a little under the meter, so their
+            // kWh would not add up to Produced above.
+            let shares = PanelText.shares(ClockDay.faces.map { totals.faceKwh[$0] ?? 0 })
             HStack {
-                ForEach(ClockDay.faces, id: \.self) { face in
-                    key(face, Palette.faces[face]!, kwh(totals.faceKwh[face] ?? 0))
+                ForEach(Array(ClockDay.faces.enumerated()), id: \.element) { i, face in
+                    key(face, Palette.faces[face]!, shares.map { "\($0[i])%" } ?? "-")
                     if face != ClockDay.faces.last { Spacer() }
                 }
             }

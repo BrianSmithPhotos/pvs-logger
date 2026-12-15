@@ -42,6 +42,20 @@ object PanelText {
             highLow(estimate.highC, estimate.lowC) ?: "")
             .filter { it.isNotEmpty() }.joinToString(" · ")
 
+    /**
+     * Whole percentages of [values] that total exactly 100: round down, then give the
+     * leftover points to the largest remainders. Null when there is nothing to share.
+     */
+    fun shares(values: List<Double>): List<Int>? {
+        val total = values.sum()
+        if (total <= 0) return null
+        val exact = values.map { it / total * 100 }
+        val out = exact.map { it.toInt() }.toMutableList()
+        val byRemainder = exact.indices.sortedByDescending { exact[it] - out[it] }
+        byRemainder.take(100 - out.sum()).forEach { out[it] += 1 }
+        return out
+    }
+
     /** One decimal place, as every kWh on the cards. */
     fun kwh(value: Double): String = "%.1f".format(value)
 }
