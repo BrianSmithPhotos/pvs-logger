@@ -74,7 +74,7 @@ extension ClockView {
         let exporting = net < 0
         let c = ring.centre, s = ring.scale
         let kw = abs(net).formatted(.number.precision(.fractionLength(2)))
-        let value = Text("\(Text(kw).font(.system(size: 44 * s))) \(Text("kW").font(.system(size: 20 * s)))")
+        let value = Text("\(Text(kw).font(.grotesk(size: 44 * s))) \(Text("kW").font(.inter(size: 20 * s)))")
             .foregroundStyle(exporting ? Self.sunOrange : Palette.text)
         context.draw(text(exporting ? "Exporting now" : "Importing now", 14, Palette.muted, ring), at: CGPoint(x: c.x, y: c.y - 42 * s))
         context.draw(value, at: c)
@@ -86,7 +86,7 @@ extension ClockView {
     }
 
     private func text(_ string: String, _ size: CGFloat, _ color: Color, _ ring: ClockRing) -> Text {
-        Text(string).font(.system(size: size * ring.scale)).foregroundStyle(color)
+        Text(string).font(.inter(size: size * ring.scale)).foregroundStyle(color)
     }
 
     /// Text with a dark halo, readable where it crosses bars.

@@ -15,7 +15,7 @@ struct ServerSheet: View {
                 .keyboardType(.URL)
                 #endif
             Text("Base URL only; the app adds /api. Tailscale: https://<mac>.<tailnet>.ts.net. Home LAN: http://<mac>.local:8080.")
-                .font(.caption)
+                .font(.inter(.caption))
                 .foregroundStyle(.secondary)
         }
         .padding()

@@ -96,7 +96,7 @@ struct ClockView: View {
             ("noon", 12, .center), ("6pm", 18, .trailing), ("12am", 0, .center), ("6am", 6, .leading),
         ]
         for (text, hour, anchor) in labels {
-            let label = Text(text).font(.system(size: 14 * ring.scale)).foregroundStyle(Palette.muted)
+            let label = Text(text).font(.inter(size: 14 * ring.scale)).foregroundStyle(Palette.muted)
             context.draw(label, at: ring.point(R.hourLabel, hour), anchor: anchor)
         }
     }

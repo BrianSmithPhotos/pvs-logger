@@ -29,8 +29,8 @@ struct DayPanel: View {
         // The clock's date at noon, so a time zone shift can never show the wrong day.
         let date = (try? Date("\(clock.date)T12:00:00Z", strategy: .iso8601)) ?? .now
         return VStack(alignment: .leading, spacing: 2) {
-            Text(date, format: .dateTime.weekday(.wide)).font(.subheadline).foregroundStyle(Palette.muted)
-            Text(date, format: .dateTime.day().month(.wide)).font(.largeTitle)
+            Text(date, format: .dateTime.weekday(.wide)).font(.inter(.subheadline)).foregroundStyle(Palette.muted)
+            Text(date, format: .dateTime.day().month(.wide)).font(.grotesk(.largeTitle))
         }
     }
 
@@ -38,7 +38,7 @@ struct DayPanel: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Produced").foregroundStyle(Palette.muted)
-                Text(kwh(totals.producedKwh)).font(.title)
+                Text(kwh(totals.producedKwh)).font(.grotesk(.title))
                 Text("kWh").foregroundStyle(Palette.muted)
             }
             splitBar
@@ -70,10 +70,10 @@ struct DayPanel: View {
         VStack(alignment: .leading, spacing: 4) {
             key(title, color, nil)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value).font(.title)
+                Text(value).font(.grotesk(.title))
                 Text(unit).foregroundStyle(Palette.muted)
             }
-            if let note { Text(note).font(.caption).foregroundStyle(Palette.muted) }
+            if let note { Text(note).font(.inter(.caption)).foregroundStyle(Palette.muted) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
@@ -85,7 +85,7 @@ struct DayPanel: View {
         let conditions = PanelText.conditions(cloudPct: weatherNow?.cloudPct, precipMm: weatherNow?.precipMm)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(weatherNow?.tempC.map { "\(ClockGeometry.fahrenheit($0))°F" } ?? "-").font(.title)
+                Text(weatherNow?.tempC.map { "\(ClockGeometry.fahrenheit($0))°F" } ?? "-").font(.grotesk(.title))
                 Text([conditions, highLow.map { "H \($0.high)° L \($0.low)°" } ?? ""]
                     .filter { !$0.isEmpty }.joined(separator: " · "))
                     .foregroundStyle(Palette.muted)
@@ -95,15 +95,15 @@ struct DayPanel: View {
                 Spacer()
                 Text("Sun highest \(Int(sun.noonElevation.rounded()))° at \(sun.noon.formatted(date: .omitted, time: .shortened))")
             }
-            .font(.subheadline)
+            .font(.inter(.subheadline))
             HStack {
                 // Kept for a later panel-efficiency study: what the panels could have had.
                 Text("Solar radiation \(weatherNow?.ghiWm2.map { "\(Int($0)) W/m²" } ?? "-")")
                 Spacer()
                 Text(sun.position(at: now).map(PanelText.sunNow) ?? "Sun down")
             }
-            .font(.subheadline)
-            Text("Weather data by Open-Meteo.com (CC BY 4.0)").font(.caption2).foregroundStyle(Palette.muted)
+            .font(.inter(.subheadline))
+            Text("Weather data by Open-Meteo.com (CC BY 4.0)").font(.inter(.caption2)).foregroundStyle(Palette.muted)
         }
         .card()
     }
@@ -117,7 +117,7 @@ struct DayPanel: View {
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3), alignment: .leading, spacing: 8) {
             ForEach(faceKeys + others, id: \.name) { key($0.name, $0.color, nil) }
         }
-        .font(.footnote)
+        .font(.inter(.footnote))
         .foregroundStyle(Palette.muted)
     }
 

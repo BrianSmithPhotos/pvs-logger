@@ -6,7 +6,7 @@ import SwiftUI
 /// plot area by whatever its labels need, which differs between charts).
 enum ChartAxes {
     static let labelWidth: CGFloat = 56
-    static let labelFont = Font.caption2
+    static let labelFont = Font.inter(.caption2)
     /// Room between a chart's legend and its plot, so the legend doesn't sit on the top y label.
     static let legendSpacing: CGFloat = 14
 

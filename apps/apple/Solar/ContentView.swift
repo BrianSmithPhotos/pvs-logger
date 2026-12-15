@@ -59,6 +59,7 @@ struct ContentView: View {
                 .padding()
             }
         }
+        .font(.inter(.body))   // the default for any text without its own font
         .background { Backdrop() }
     }
 

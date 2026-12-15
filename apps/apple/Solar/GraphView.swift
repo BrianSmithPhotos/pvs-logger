@@ -29,7 +29,7 @@ struct GraphView: View {
                 PowerChart(rows: day.system, domain: domain, window: clampedWindow)
                 // Proven on 2026-12-11: the grid meter posts a reading every 5 min, about 5 min late.
                 Text("Grid totals come from the meter and can lag up to 10 minutes.")
-                    .font(.caption2).foregroundStyle(Palette.muted)
+                    .font(.inter(.caption2)).foregroundStyle(Palette.muted)
             }
             .card()
             FaceChart(points: day.faceCurves, panelCounts: day.panelCounts, domain: domain, window: clampedWindow).card()

@@ -15,7 +15,7 @@ struct PowerChart: View {
     var body: some View {
         let scale = kwhScale
         VStack(alignment: .leading, spacing: 10) {
-            Text("Power now (kW) and energy so far (kWh)").font(.headline)
+            Text("Power now (kW) and energy so far (kWh)").font(.grotesk(.headline))
             Chart(rows, id: \.timestamp) { row in
                 AreaMark(x: .value("Time", row.timestamp), y: .value("kW", row.pvP))
                     .foregroundStyle(by: .value("Series", "Solar kW"))

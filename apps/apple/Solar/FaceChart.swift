@@ -10,7 +10,7 @@ struct FaceChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Panels by roof face (W per panel)").font(.headline)
+            Text("Panels by roof face (W per panel)").font(.grotesk(.headline))
             Chart(points) { p in
                 LineMark(x: .value("Time", p.timestamp), y: .value("W", p.watts), series: .value("Face", p.face))
                     .foregroundStyle(by: .value("Face", p.face))

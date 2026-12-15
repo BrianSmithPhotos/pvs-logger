@@ -22,7 +22,7 @@ struct ChartLegend: View {
                     sample(key).frame(width: 20, height: 10)
                     // Color.primary, not hierarchical .secondary: inside chartLegend that resolves
                     // against the tint and drew dark blue on black (proven by offscreen render).
-                    Text(key.name).font(.caption).foregroundStyle(Color.primary)
+                    Text(key.name).font(.inter(.caption)).foregroundStyle(Color.primary)
                 }
             }
         }
