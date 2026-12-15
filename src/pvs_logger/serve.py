@@ -2,7 +2,8 @@
 
 GET /api/latest           newest system row, panel reports and weather slot
 GET /api/day/YYYY-MM-DD   all rows of one day, the panel face map and sun times/path
-GET /api/clock/YYYY-MM-DD half-hour bins, day totals, weather and sun for the Day clock
+GET /api/clock/YYYY-MM-DD half-hour bins, day totals, weather and sun for the Day clock;
+                          for today also the forecast for the rest of today and tomorrow
 
 The standard library server is enough: a few clients, small files, no writes.
 """
@@ -19,6 +20,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from pvs_logger import forecast
 from pvs_logger.clock import clock
 from pvs_logger.sun import day_sun
 
@@ -65,6 +67,24 @@ def day(data_dir: Path, d: datetime.date) -> dict:
     return {"date": str(d), "faces": face_map(data_dir), "sun": day_sun(d)} | day_rows(data_dir, d)
 
 
+def clock_day(data_dir: Path, d: datetime.date) -> dict:
+    rows, faces = day_rows(data_dir, d), face_map(data_dir)
+    body = clock(d, rows, faces)
+    if d == datetime.date.today():
+        body["forecast"] = forecast_for(data_dir, d, rows["weather"], faces)
+    return body
+
+
+def forecast_for(data_dir: Path, d: datetime.date, observed: list[dict], faces: dict[str, str]) -> dict:
+    """The saved forecast is up to an hour old, so slots already past are dropped."""
+    now = datetime.datetime.now().astimezone()
+    ahead = [r for r in read_csv(data_dir / "forecast" / f"{d}.csv")
+             if datetime.datetime.fromisoformat(r["timestamp"]) > now]
+    tomorrow = read_csv(data_dir / "forecast" / f"{d + datetime.timedelta(days=1)}.csv")
+    past = [day_rows(data_dir, d - datetime.timedelta(days=n)) for n in range(forecast.FIT_DAYS, 0, -1)]
+    return forecast.today_forecast(d, observed, ahead, tomorrow, forecast.face_factors(past, faces))
+
+
 def newest_rows(folder: Path) -> list[dict]:
     files = sorted(folder.glob("*.csv"))
     return read_csv(files[-1]) if files else []
@@ -93,7 +113,7 @@ class Handler(BaseHTTPRequestHandler):
         elif (m := DAY_PATH.match(self.path)) and (d := parse_day(m[1])):
             self.send_json(day(self.data_dir, d))
         elif (m := CLOCK_PATH.match(self.path)) and (d := parse_day(m[1])):
-            self.send_json(clock(d, day_rows(self.data_dir, d), face_map(self.data_dir)))
+            self.send_json(clock_day(self.data_dir, d))
         else:
             self.send_error(404)
 
