@@ -69,8 +69,9 @@ def day(data_dir: Path, d: datetime.date) -> dict:
 
 def clock_day(data_dir: Path, d: datetime.date) -> dict:
     rows, faces = day_rows(data_dir, d), face_map(data_dir)
-    body = clock(d, rows, faces)
-    if d == datetime.date.today():
+    today = d == datetime.date.today()
+    body = clock(d, rows, faces, datetime.datetime.now().astimezone() if today else None)
+    if today:
         body["forecast"] = forecast_for(data_dir, d, rows["weather"], faces)
     return body
 

@@ -39,6 +39,21 @@ def solar_bins(panels: list[dict], faces: dict[str, str]) -> dict[str, list[floa
     return {f: [round(kw, 3) for kw in kws] for f, kws in out.items()}
 
 
+def grow_current(bins: list[float | None], now: datetime) -> list[float | None]:
+    """The half hour in progress as energy so far over the whole half hour.
+
+    Its average so far jumps with the first reading and shrinks back when a
+    short high load ends; scaled by the share of the half hour gone by, the bar
+    only grows, and ends on the true average when the half hour does.
+    """
+    i = bin_of(now.isoformat())
+    gone = (now.minute % 30 * 60 + now.second) / 1800
+    out = list(bins)
+    if out[i] is not None:
+        out[i] = round(out[i] * gone, 3)
+    return out
+
+
 def counter_delta(rows: list[dict], key: str) -> float:
     return rows[-1][key] - rows[0][key] if rows else 0.0
 
@@ -78,8 +93,13 @@ def hourly_weather(weather: list[dict]) -> list[dict]:
     ]
 
 
-def clock(d: date, rows: dict[str, list[dict]], faces: dict[str, str]) -> dict:
+def clock(d: date, rows: dict[str, list[dict]], faces: dict[str, str], now: datetime | None = None) -> dict:
+    """`now` is given for today only, so the half hour in progress grows (see grow_current)."""
     system, panels = rows["system"], rows["panels"]
+    usage, solar = usage_bins(system), solar_bins(panels, faces)
+    if now:
+        usage = grow_current(usage, now)
+        solar = {f: grow_current(kws, now) for f, kws in solar.items()}
     totals = {
         "produced_kwh": round(counter_delta(system, "pv_en"), 2),  # the meter, as billed
         "face_kwh": produced(panels, faces),  # inverter counters: for the split; total runs a little under the meter
@@ -90,8 +110,8 @@ def clock(d: date, rows: dict[str, list[dict]], faces: dict[str, str]) -> dict:
     }
     return {
         "date": str(d),
-        "usage_kw": usage_bins(system),
-        "solar_kw": solar_bins(panels, faces),
+        "usage_kw": usage,
+        "solar_kw": solar,
         "totals": totals,
         "weather": hourly_weather(rows["weather"]),
         "sun": day_sun(d),
