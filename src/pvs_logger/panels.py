@@ -4,9 +4,10 @@ import csv
 from datetime import datetime
 from pathlib import Path
 
-from pypvs import PVS
+from pypvs import PVS, PVSCommunicationError
 
 COLUMNS = ["timestamp", "serial", "p_kw", "lte_kwh", "temp_c", "mppt_v", "mppt_a"]
+NO_MATCH = "0x0040"  # varserver error code when no variable matches the query
 
 
 def group_by_device(raw: dict[str, str]) -> dict[str, dict[str, str]]:
@@ -32,8 +33,19 @@ def to_row(inv: dict[str, str]) -> dict:
 
 
 async def read_panel_rows(pvs: PVS) -> list[dict]:
-    """One row per inverter, timestamped by the inverter's own report time."""
-    raw = await pvs.getVarserverVars("/sys/devices/inverter/")
+    """One row per inverter, timestamped by the inverter's own report time.
+
+    From the PVS's nightly reboot until the first report after sunrise it lists
+    no inverters, and the query fails with HTTP 400, code 0x0040 (no match).
+    That is no inverters, not a failure, so it gives no rows. pypvs has the
+    code only in the message text.
+    """
+    try:
+        raw = await pvs.getVarserverVars("/sys/devices/inverter/")
+    except PVSCommunicationError as err:
+        if NO_MATCH in str(err):
+            return []
+        raise
     return [to_row(inv) for inv in group_by_device(raw).values()]
 
 
