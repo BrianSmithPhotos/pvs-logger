@@ -15,6 +15,7 @@ struct FaceChart: View {
                 LineMark(x: .value("Time", p.timestamp), y: .value("W", p.watts), series: .value("Face", p.face))
                     .foregroundStyle(by: .value("Face", p.face))
             }
+            .chartYScale(domain: 0...ChartAxes.top(points.map(\.watts).max() ?? 0))
             .chartForegroundStyleScale(domain: ClockDay.faces, range: ClockDay.faces.map { Palette.faces[$0]! })
             .chartLegend(position: .top, alignment: .leading, spacing: ChartAxes.legendSpacing) {
                 ChartLegend(keys: ClockDay.faces

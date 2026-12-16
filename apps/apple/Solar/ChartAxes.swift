@@ -16,6 +16,21 @@ enum ChartAxes {
         return start...calendar.date(byAdding: .day, value: 1, to: start)!
     }
 
+    /// A 1, 2 or 5 x 10^n step giving at most `maxTicks` intervals up to `max`, as on Android.
+    static func step(_ max: Double, maxTicks: Double = 5) -> Double {
+        guard max > 0 else { return 1 }
+        let raw = max / maxTicks
+        let magnitude = pow(10, floor(log10(raw)))
+        return [1.0, 2, 5, 10].map { $0 * magnitude }.first { $0 >= raw * (1 - 1e-9) }!
+    }
+
+    /// Axis top: `max` rounded up to a whole step, never zero. Swift Charts' automatic
+    /// domain is 0...0 when every value is zero, and then it draws no y axis at all.
+    static func top(_ max: Double) -> Double {
+        let step = step(max)
+        return Swift.max((max / step - 1e-9).rounded(.up) * step, step)
+    }
+
     /// Hours between time ticks: fewer ticks the more of the day is shown.
     static func tickHours(for length: TimeInterval) -> Int {
         switch length / 3600 {

@@ -45,6 +45,18 @@ struct ChartAxesTests {
         #expect(day.lowerBound == (try Date("2026-12-14T00:00:00-08:00", strategy: .iso8601)))
         #expect(day.upperBound == (try Date("2026-12-15T00:00:00-08:00", strategy: .iso8601)))
     }
+
+    /// All panels at 0 W (the first report of a morning) still gets a scale.
+    @Test func allZeroHasAScale() {
+        #expect(ChartAxes.top(0) == 1)
+    }
+
+    @Test func topRoundsUpToAWholeStep() {
+        #expect(ChartAxes.step(237) == 50)
+        #expect(ChartAxes.top(237) == 250)
+        #expect(ChartAxes.top(200) == 200)
+        #expect(ChartAxes.top(0.4) == 0.4)
+    }
 }
 
 struct PeriodTests {
