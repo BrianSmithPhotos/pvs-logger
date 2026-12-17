@@ -131,10 +131,10 @@ private fun Weather(clock: ClockDay, now: WeatherRow?) {
     }
 }
 
-/** Face colours with each face's nameplate (300 W panels), then the clock's other marks; three a row. */
+/** Face colours with each face's nameplate (405 W panels, per the site plans), then the clock's other marks; three a row. */
 @Composable
 private fun Legend(panelCounts: Map<String, Int>) {
-    val faces = ClockDay.FACES.map { "$it ${kwh((panelCounts[it] ?: 0) * 0.3)} kW" to Palette.faces.getValue(it) }
+    val faces = ClockDay.FACES.map { "$it ${kwh((panelCounts[it] ?: 0) * 0.405)} kW" to Palette.faces.getValue(it) }
     val others = listOf("Home usage" to Palette.usage, "Sun height" to Palette.sun)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row {

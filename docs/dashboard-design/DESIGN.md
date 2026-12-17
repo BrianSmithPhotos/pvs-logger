@@ -62,7 +62,7 @@ Decided 2026-12-14 from real data (half-hour averages, 11-14 Dec):
   the yearly usage peak (PG&E bills: about 19 kWh/day from the grid in winter,
   5-6 in summer; little AC).
 - Solar: the practical limit is about 2.5 kW (panel placement), not the
-  3 kW nameplate. Winter peak so far: 1.52 kW stacked.
+  4.05 kW nameplate (10 x 405 W). Winter peak so far: 1.52 kW stacked.
 
 So the horizon ring moves out to r 220, giving usage 98 px and solar 78 px,
 and both use **31 px per kW**. Equal bar lengths mean equal kW, and every day
@@ -101,7 +101,7 @@ These are the existing app colours.
 
 ## Data needed
 
-- **Solar per roof face:** add up each face's inverters. South is 3 × 300 W, West 3 × 300 W, North 4 × 300 W (North produces very little in winter).
+- **Solar per roof face:** add up each face's inverters. South is 3 × 405 W, West 3 × 405 W, North 4 × 405 W (North produces very little in winter). Each panel has an Enphase IQ7HS microinverter capped at 384 VA.
 - **Home usage:** kW from the meter, plus running kWh totals.
 - **Weather from open-meteo:** hourly `cloud_cover` and `temperature_2m` for the outer rings, and daily high/low. The hourly sunlight forecast (`shortwave_radiation` or `global_tilted_irradiance`) can drive the faint forecast bars after now.
 - **Sun:** sunrise, sunset, azimuth and elevation from `astral`, using the house coordinates (`WEATHER_LAT`, `WEATHER_LON` in `.env`). The path is sampled every 10 minutes.

@@ -120,10 +120,10 @@ struct DayPanel: View {
         .card()
     }
 
-    /// Face colours with each face's nameplate (300 W panels), then the clock's other marks.
+    /// Face colours with each face's nameplate (405 W panels, per the site plans), then the clock's other marks.
     private var legend: some View {
         let faceKeys = ClockDay.faces.map { face in
-            (name: "\(face) \(kwh(Double(panelCounts[face] ?? 0) * 0.3)) kW", color: Palette.faces[face]!)
+            (name: "\(face) \(kwh(Double(panelCounts[face] ?? 0) * 0.405)) kW", color: Palette.faces[face]!)
         }
         let others = [(name: "Home usage", color: Palette.usage), ("Sun height", Palette.sun)]
         // Cloud is a scale, not one colour, so its key is the ramp itself.
