@@ -90,6 +90,11 @@ when the Mac is on, so the Mac is the logger host.
 Parked 2026-12-13: developer.honeywellhome.com no longer offers sign-up.
 Access requested from Resideo by email; approval reportedly takes months.
 
+2026-12-16: that request bounced. developerinfo@resideo.com forwards to a
+Salesforce Email-to-Case address whose org (00D6A000002HgJj, instance na94)
+could not be found, so mail to it is lost. Resideo route dropped; Brian is
+choosing Venstar thermostats with a local API instead (last bullet below).
+
 Two Honeywell T6 Pro Smart thermostats (TH6220WF2006). No local API: no
 open ports, no HomeKit or Matter advertised, so read them through the
 Resideo (Honeywell Home) cloud API.
@@ -99,7 +104,7 @@ Resideo (Honeywell Home) cloud API.
 - One-shot reader first: indoor temperature, humidity, setpoints and
   heating/cooling/idle for both thermostats.
 - Then log every 5 minutes or slower, to line up HVAC running with home load.
-- Much later, if Resideo does not reply: swap in thermostats with a local
+- Now the chosen route (Resideo unreachable): swap in thermostats with a local
   API. Venstar (ColorTouch / Explorer) serves plain JSON over HTTP on the
   LAN, no cloud. Wiring is the standard 24 V terminals; check stages
   (T6 Pro supports 2 heat / 2 cool), heat pump (O/B) and C wire first, and
