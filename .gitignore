@@ -23,3 +23,6 @@ data/
 # Editors
 .vscode/
 .idea/
+
+# Site plans: identify the house, kept local only
+docs/*.pdf
