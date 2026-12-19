@@ -74,4 +74,21 @@ object ChartMath {
             .filter { !it.toInstant().isBefore(start) && it.hour % every == 0 }
             .map { it.toInstant() }
             .toList()
+
+    /** One face's slice of the stack at a report time: from [low] up to [high], in watts. */
+    data class Band(val timestamp: Instant, val low: Double, val high: Double)
+
+    /** Stacks face totals at each time in [faces] order from the bottom, so the top band's high is the total. */
+    fun stack(totals: List<FacePoint>, faces: List<String>): Map<String, List<Band>> {
+        val bands = faces.associateWith { mutableListOf<Band>() }
+        totals.groupBy { it.timestamp }.toSortedMap().forEach { (t, points) ->
+            var low = 0.0
+            faces.forEach { face ->
+                val high = low + (points.find { it.face == face }?.watts ?: 0.0)
+                bands.getValue(face).add(Band(t, low, high))
+                low = high
+            }
+        }
+        return bands
+    }
 }

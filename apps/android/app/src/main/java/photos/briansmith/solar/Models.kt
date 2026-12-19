@@ -92,6 +92,12 @@ data class Day(
             .groupBy { (faces[it.serial] ?: "Unknown") to it.timestamp }
             .map { (key, rows) -> FacePoint(key.first, key.second, rows.sumOf { it.pKw } * 1000 / rows.size) }
             .sortedBy { it.timestamp }
+
+    /** Total watts from each roof face at each report time, for the stacked chart. */
+    val faceTotals: List<FacePoint>
+        get() = panels
+            .groupBy { (faces[it.serial] ?: "Unknown") to it.timestamp }
+            .map { (key, rows) -> FacePoint(key.first, key.second, rows.sumOf { it.pKw } * 1000) }
 }
 
 /** Parses pvs-serve responses with the org.json built into Android. */

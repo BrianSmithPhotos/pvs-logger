@@ -83,6 +83,30 @@ fun PowerChart(rows: List<SystemRow>, zoom: ChartZoom, onTap: () -> Unit) {
     }
 }
 
+/** Solar from each roof face stacked, South at the bottom, so the top edge is the total. In kW, like the power chart. */
+@Composable
+fun FaceStackChart(totals: List<FacePoint>, zoom: ChartZoom, onTap: () -> Unit) {
+    if (totals.size < 2) return
+    val text = rememberTextMeasurer()
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val bands = ChartMath.stack(totals, ClockDay.FACES)
+    ChartCard("Solar by roof face (kW, all panels)", zoom) {
+        Legend(ClockDay.FACES.map { Key(it, FaceColors.getValue(it), Mark.Area) })
+        Canvas(Modifier.fillMaxWidth().height(200.dp).clickable(onClickLabel = "Zoom", onClick = onTap)) {
+            val maxKw = bands.getValue(ClockDay.FACES.last()).maxOf { it.high } / 1000
+            val (start, end) = zoom.window(ChartMath.day(totals.first().timestamp), Instant.now())
+            val plot = Plot(plotArea(right = RightAxis.toPx()), start, end, ChartMath.top(maxKw))
+            axes(plot, ChartMath.ticks(maxKw), { "$it kW" }, text, ink)
+            clipRect(plot.area.left, plot.area.top, plot.area.right, plot.area.bottom) {
+                bands.forEach { (face, faceBands) ->
+                    band(faceBands.map { Offset(plot.x(it.timestamp), plot.y(it.high / 1000)) },
+                        faceBands.map { Offset(plot.x(it.timestamp), plot.y(it.low / 1000)) }, FaceColors.getValue(face))
+                }
+            }
+        }
+    }
+}
+
 /** Average watts per panel for each roof face across the day. */
 @Composable
 fun FaceChart(points: List<FacePoint>, panelCounts: Map<String, Int>, zoom: ChartZoom, onTap: () -> Unit) {
@@ -156,6 +180,11 @@ private fun DrawScope.area(points: List<Offset>, bottom: Float, color: Color) {
         close()
     }
     drawPath(shape, color)
+}
+
+/** Fills between two edges: along [top], then back along [bottom]. */
+private fun DrawScope.band(top: List<Offset>, bottom: List<Offset>, color: Color) {
+    drawPath(path(top + bottom.reversed()).apply { close() }, color)
 }
 
 @Composable

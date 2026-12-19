@@ -93,6 +93,20 @@ struct Day: Decodable {
         }
         .sorted { $0.timestamp < $1.timestamp }
     }
+
+    /// Total watts from each roof face at each report time, for the stacked chart.
+    var faceTotals: [FacePoint] { Self.faceTotals(panels, faces: faces) }
+
+    /// Sums each face's panels. Sorted by time, then in `ClockDay.faces` order,
+    /// because Swift Charts stacks areas in data order: South ends up at the bottom.
+    static func faceTotals(_ panels: [PanelRow], faces: [String: String]) -> [FacePoint] {
+        let groups = Dictionary(grouping: panels) { FaceKey(face: faces[$0.serial] ?? "Unknown", timestamp: $0.timestamp) }
+        let rank = { (face: String) in ClockDay.faces.firstIndex(of: face) ?? ClockDay.faces.count }
+        return groups.map { key, rows in
+            FacePoint(face: key.face, timestamp: key.timestamp, watts: rows.map(\.pKw).reduce(0, +) * 1000)
+        }
+        .sorted { ($0.timestamp, rank($0.face)) < ($1.timestamp, rank($1.face)) }
+    }
 }
 
 struct FaceKey: Hashable {

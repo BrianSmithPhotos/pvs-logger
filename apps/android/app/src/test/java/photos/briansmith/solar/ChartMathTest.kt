@@ -54,4 +54,18 @@ class ChartMathTest {
         ).map { it.atZone(pacific).hour }
         assertEquals(listOf(6, 12), ticks)
     }
+
+    /** South at the bottom; a face missing at a time adds nothing, so the bands stay aligned. */
+    @Test fun stackRunsSouthWestNorthFromTheBottom() {
+        val t0 = Instant.ofEpochSecond(0)
+        val t1 = Instant.ofEpochSecond(300)
+        val totals = listOf(
+            FacePoint("North", t1, 30.0), FacePoint("South", t1, 100.0), FacePoint("West", t1, 50.0),
+            FacePoint("North", t0, 10.0), FacePoint("South", t0, 20.0),
+        )
+        val bands = ChartMath.stack(totals, listOf("South", "West", "North"))
+        assertEquals(listOf(ChartMath.Band(t0, 0.0, 20.0), ChartMath.Band(t1, 0.0, 100.0)), bands["South"])
+        assertEquals(listOf(ChartMath.Band(t0, 20.0, 20.0), ChartMath.Band(t1, 100.0, 150.0)), bands["West"])
+        assertEquals(listOf(ChartMath.Band(t0, 20.0, 30.0), ChartMath.Band(t1, 150.0, 180.0)), bands["North"])
+    }
 }

@@ -32,6 +32,7 @@ struct GraphView: View {
                     .font(.inter(.caption2)).foregroundStyle(Palette.muted)
             }
             .card()
+            FaceStackChart(points: day.faceTotals, domain: domain, window: clampedWindow).card()
             FaceChart(points: day.faceCurves, panelCounts: day.panelCounts, domain: domain, window: clampedWindow).card()
         }
         .onAppear { window = .opening(day: domain, now: .now) }

@@ -68,9 +68,10 @@ private fun DayScreen(model: SolarModel) {
             DayCards(clock, model.latest?.weather, model.today?.panelCounts.orEmpty())
         }
         model.today?.let { day ->
-            // One zoom for both charts; rememberSaveable keeps it across rotation.
+            // One zoom for all three charts; rememberSaveable keeps it across rotation.
             var zoom by rememberSaveable { mutableStateOf(ChartZoom.SIX_TO_NOW) }
             PowerChart(day.system, zoom) { zoom = zoom.next() }
+            FaceStackChart(day.faceTotals, zoom) { zoom = zoom.next() }
             FaceChart(day.faceCurves, day.panelCounts, zoom) { zoom = zoom.next() }
         }
     }
