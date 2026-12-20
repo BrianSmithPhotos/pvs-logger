@@ -17,7 +17,18 @@ class ChartMathTest {
 
     @Test fun ticksRunToRoundedTopWithoutDrift() {
         assertEquals(listOf(0.0, 1.0, 2.0, 3.0, 4.0), ChartMath.ticks(3.2))
-        assertEquals("0.3", ChartMath.label(ChartMath.ticks(0.45)[3], 0.1))
+        assertEquals("0.3", ChartMath.label(ChartMath.ticks(0.45)[3], 0.1, 0.5))
+    }
+
+    /** Early morning: small steps once rounded to repeats such as 0.1 0.1 0.2 0.2 or 0.0 0.0 0.0. */
+    @Test fun labelsNeverRepeat() {
+        for (max in listOf(0.004, 0.031, 0.18, 0.45, 2.5, 3.2, 4.1, 23.0)) {
+            val labels = ChartMath.ticks(max).map { ChartMath.label(it, ChartMath.step(max), ChartMath.top(max)) }
+            assertEquals("max $max: $labels", labels.size, labels.toSet().size)
+        }
+        assertEquals(listOf("0.00", "0.05", "0.10", "0.15", "0.20"), ChartMath.ticks(0.18).map { ChartMath.label(it, 0.05, 0.2) })
+        assertEquals(listOf("0.0", "1.0", "2.0", "3.0", "4.0"), ChartMath.ticks(3.2).map { ChartMath.label(it, 1.0, 4.0) })
+        assertEquals(listOf("0", "1", "2", "3", "4", "5"), ChartMath.ticks(4.1).map { ChartMath.label(it, 1.0, 5.0) })
     }
 
     @Test fun topIsNeverZero() {

@@ -37,7 +37,7 @@ enum Palette {
 struct ClockView: View {
     let day: ClockDay
     var now: Date = .now
-    /// Week and month: bars, horizon and now hand only, scaled to fill the frame.
+    /// Week and month: bars, horizon, now hand and the day's net grid kWh, scaled to fill the frame.
     var compact = false
     /// Grid power now, kW: + importing, - exporting. Shown in the centre on today's clock.
     var netKw: Double?
@@ -70,7 +70,9 @@ struct ClockView: View {
                 drawHourLabels(context, ring)
             }
             drawNowHand(context, ring)
-            if !compact {
+            if compact {
+                drawDayNet(context, ring)
+            } else {
                 drawSunMarker(context, ring)
                 drawCentre(context, ring)
             }

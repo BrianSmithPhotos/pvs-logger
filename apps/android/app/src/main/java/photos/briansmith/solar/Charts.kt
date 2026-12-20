@@ -64,7 +64,7 @@ fun PowerChart(rows: List<SystemRow>, zoom: ChartZoom, onTap: () -> Unit) {
             val kwhTicks = ChartMath.ticks(ChartMath.maxKwh(rows)).filter { it * scale <= plot.yTop }
             val kwhStep = ChartMath.step(ChartMath.maxKwh(rows))
             kwhTicks.forEach { kwh ->
-                val m = text.measure("${ChartMath.label(kwh, kwhStep)} kWh", labelStyle(ink))
+                val m = text.measure("${ChartMath.label(kwh, kwhStep, ChartMath.top(ChartMath.maxKwh(rows)))} kWh", labelStyle(ink))
                 drawText(m, topLeft = Offset(plot.area.right + 6, plot.y(kwh * scale) - m.size.height / 2))
             }
 
@@ -151,7 +151,7 @@ private fun DrawScope.axes(plot: Plot, ticks: List<Double>, unit: (String) -> St
     ticks.forEach { v ->
         val y = plot.y(v)
         drawLine(ink.copy(alpha = 0.25f), Offset(plot.area.left, y), Offset(plot.area.right, y), strokeWidth = 1f)
-        val m = text.measure(unit(ChartMath.label(v, step)), style)
+        val m = text.measure(unit(ChartMath.label(v, step, ticks.last())), style)
         drawText(m, topLeft = Offset(plot.area.left - m.size.width - 6, y - m.size.height / 2))
     }
     // Fewer ticks the more of the day is shown, as on the iPad; none at the right edge, where the label would hang off.

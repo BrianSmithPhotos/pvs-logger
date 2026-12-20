@@ -31,8 +31,12 @@ object ChartMath {
         return (0..Math.round(top(max) / step).toInt()).map { it * step }
     }
 
-    /** Short label: no decimals for whole steps. */
-    fun label(value: Double, step: Double): String = if (step >= 1) "%.0f".format(value) else "%.1f".format(value)
+    /** Axis label: whole numbers once the axis tops 4, else enough decimals that ticks never round alike. */
+    fun label(value: Double, step: Double, top: Double): String = "%.${decimals(step, top)}f".format(value)
+
+    /** At least one decimal below 5, more for finer steps: 0.05 needs two, or 0.05 and 0.1 both read 0.1. */
+    fun decimals(step: Double, top: Double): Int =
+        if (top > 4) 0 else max(1, ceil(-log10(step) - 1e-9).toInt())
 
     /** Energy since the first row, from a lifetime counter. */
     fun soFar(rows: List<SystemRow>, row: SystemRow, counter: (SystemRow) -> Double): Double =

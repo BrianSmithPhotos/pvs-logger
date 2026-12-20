@@ -49,7 +49,7 @@ private const val COMPACT_RADIUS = 320f
  * The Day clock: daylight wedge, ticks, usage and solar bars, horizon, cloud ring,
  * temperatures, sun path, labels, now hand and centre readout. [netKw] is grid
  * power now (+ importing, - exporting), shown in the centre on today's clock.
- * [compact] draws only the wedge, bars, horizon and now hand, for Week and Month tiles.
+ * [compact] draws only the wedge, bars, horizon, now hand and the day's net grid kWh, for Week and Month tiles.
  */
 @Composable
 fun ClockView(day: ClockDay, netKw: Double?, modifier: Modifier = Modifier, compact: Boolean = false) {
@@ -119,6 +119,7 @@ class ClockPainter(
             style = Stroke(maxOf(1f, 2 * ring.scale)))
         if (compact) {
             drawNowHand()
+            drawDayNet()
             return
         }
         drawCloudRing()

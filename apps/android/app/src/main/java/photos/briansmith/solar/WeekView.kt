@@ -97,7 +97,7 @@ private fun WeekChart(clocks: List<Pair<LocalDate, ClockDay?>>) {
             fun y(kwh: Double) = bottom - (bottom * kwh / top).toFloat()
             for (tick in ChartMath.ticks(top)) {
                 drawLine(Palette.muted.copy(alpha = 0.25f), Offset(left, y(tick)), Offset(size.width, y(tick)), 1.dp.toPx())
-                val text = measurer.measure(ChartMath.label(tick, step), label)
+                val text = measurer.measure(ChartMath.label(tick, step, top), label)
                 drawText(text, topLeft = Offset(0f, y(tick) - text.size.height / 2))
             }
             val slot = (size.width - left) / logged.size

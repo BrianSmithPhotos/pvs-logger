@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -107,8 +108,19 @@ fun ClockPainter.drawCentre(netKw: Double?) {
         withStyle(SpanStyle(fontSize = (44 * s).toSp(), fontFamily = Typeface.grotesk, fontWeight = FontWeight.Medium)) { append("%.2f".format(abs(netKw))) }
         withStyle(SpanStyle(fontSize = (20 * s).toSp())) { append(" kW") }
     }
-    text(if (exporting) "Exporting now" else "Importing now", 18, Palette.muted, Offset(c.x, c.y - 44 * s))
-    text(value, 44, if (exporting) sunOrange else Palette.text, c)
+    text(if (exporting) "Export" else "Import", 36, Palette.muted, Offset(c.x, c.y - 54 * s))
+    text(value, 44, gridColor(exporting), c)
     text(clockTime.format(now), 18, Palette.muted, Offset(c.x, c.y + 40 * s))
     day.sun.position(now)?.let { text(PanelText.sunNow(it), 14, Palette.sun, Offset(c.x, c.y + 66 * s)) }
 }
+
+/** Week and month tiles: the day's net grid energy, kWh without the unit, as there is little room. */
+fun ClockPainter.drawDayNet() {
+    if (!day.hasData) return
+    val net = day.totals.fromGridKwh - day.totals.toGridKwh
+    val kwh = AnnotatedString("%.1f".format(abs(net)), SpanStyle(fontFamily = Typeface.grotesk, fontWeight = FontWeight.Medium))
+    text(kwh, 80, gridColor(net < 0), ring.centre, halo = true)
+}
+
+/** Orange for sending solar out, the usage blue for drawing from the grid. */
+private fun gridColor(exporting: Boolean) = if (exporting) sunOrange else Palette.usage

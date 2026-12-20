@@ -81,8 +81,8 @@ extension ClockView {
         let c = ring.centre, s = ring.scale
         let kw = abs(net).formatted(.number.precision(.fractionLength(2)))
         let value = Text("\(Text(kw).font(.grotesk(size: 44 * s))) \(Text("kW").font(.inter(size: 20 * s)))")
-            .foregroundStyle(exporting ? Self.sunOrange : Palette.text)
-        context.draw(text(exporting ? "Exporting now" : "Importing now", 14, Palette.muted, ring), at: CGPoint(x: c.x, y: c.y - 42 * s))
+            .foregroundStyle(Self.gridColor(exporting: exporting))
+        context.draw(text(exporting ? "Export" : "Import", 28, Palette.muted, ring), at: CGPoint(x: c.x, y: c.y - 50 * s))
         context.draw(value, at: c)
         context.draw(text(now.formatted(date: .omitted, time: .shortened), 14, Palette.muted, ring), at: CGPoint(x: c.x, y: c.y + 34 * s))
         if let sun = day.sun.position(at: now) {
@@ -90,6 +90,18 @@ extension ClockView {
             context.draw(text(line, 13, Palette.sun, ring), at: CGPoint(x: c.x, y: c.y + 60 * s))
         }
     }
+
+    /// Week and month tiles: the day's net grid energy, kWh without the unit, as there is little room.
+    func drawDayNet(_ context: GraphicsContext, _ ring: ClockRing) {
+        guard day.hasData else { return }
+        let net = day.totals.fromGridKwh - day.totals.toGridKwh
+        let kwh = abs(net).formatted(.number.precision(.fractionLength(1)))
+        let label = Text(kwh).font(.grotesk(size: 80 * ring.scale)).foregroundStyle(Self.gridColor(exporting: net < 0))
+        drawOutlined(context, label, at: ring.centre)
+    }
+
+    /// Orange for sending solar out, the usage blue for drawing from the grid.
+    private static func gridColor(exporting: Bool) -> Color { exporting ? sunOrange : Palette.usage }
 
     private func text(_ string: String, _ size: CGFloat, _ color: Color, _ ring: ClockRing) -> Text {
         Text(string).font(.inter(size: size * ring.scale)).foregroundStyle(color)
