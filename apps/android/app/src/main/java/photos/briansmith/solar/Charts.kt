@@ -48,7 +48,7 @@ fun PowerChart(rows: List<SystemRow>, zoom: ChartZoom, onTap: () -> Unit) {
     if (rows.size < 2) return
     val text = rememberTextMeasurer()
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
-    ChartCard("Power now (kW) and energy so far (kWh)", zoom) {
+    ChartCard("Power now (kW) and energy so far (kWh)", zoom, rows.first().timestamp) {
         Legend(listOf(
             Key("Solar kW", SolarColor, Mark.Area), Key("Home kW", HomeColor, Mark.Line),
             Key("Solar kWh", SolarColor, Mark.Dashed), Key("Home kWh", HomeColor, Mark.Dashed),
@@ -90,7 +90,7 @@ fun FaceStackChart(totals: List<FacePoint>, zoom: ChartZoom, onTap: () -> Unit) 
     val text = rememberTextMeasurer()
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val bands = ChartMath.stack(totals, ClockDay.FACES)
-    ChartCard("Solar by roof face (kW, all panels)", zoom) {
+    ChartCard("Solar by roof face (kW, all panels)", zoom, totals.first().timestamp) {
         Legend(ClockDay.FACES.map { Key(it, FaceColors.getValue(it), Mark.Area) })
         Canvas(Modifier.fillMaxWidth().height(200.dp).clickable(onClickLabel = "Zoom", onClick = onTap)) {
             val maxKw = bands.getValue(ClockDay.FACES.last()).maxOf { it.high } / 1000
@@ -114,7 +114,7 @@ fun FaceChart(points: List<FacePoint>, panelCounts: Map<String, Int>, zoom: Char
     val text = rememberTextMeasurer()
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val byFace = points.groupBy { it.face }
-    ChartCard("Panels by roof face (W per panel)", zoom) {
+    ChartCard("Panels by roof face (W per panel)", zoom, points.first().timestamp) {
         // Same order as the Apple app: South, West, North, then any unmapped face.
         val order = FaceColors.keys.toList()
         Legend(byFace.keys.sortedBy { order.indexOf(it).takeIf { i -> i >= 0 } ?: order.size }
@@ -188,10 +188,11 @@ private fun DrawScope.band(top: List<Offset>, bottom: List<Offset>, color: Color
 }
 
 @Composable
-private fun ChartCard(title: String, zoom: ChartZoom, content: @Composable () -> Unit) {
+private fun ChartCard(title: String, zoom: ChartZoom, firstRow: Instant, content: @Composable () -> Unit) {
+    val today = ChartZoom.covers(ChartMath.day(firstRow), Instant.now())
     Card {
         Text(title, style = MaterialTheme.typography.titleMedium, color = Palette.text)
-        Text("${zoom.label} · tap a chart to zoom", style = MaterialTheme.typography.labelSmall, color = Palette.muted)
+        Text("${zoom.label(today)} · tap a chart to zoom", style = MaterialTheme.typography.labelSmall, color = Palette.muted)
         content()
     }
 }

@@ -14,7 +14,14 @@ enum class ChartZoom(val label: String) {
     NOW_1H("Now ± 1 h"),
     FULL("Whole day");
 
-    fun next(): ChartZoom = entries[(ordinal + 1) % entries.size]
+    /** The next level; a past day has no now, so it skips 6am to now (which is the whole day there). */
+    fun next(today: Boolean = true): ChartZoom {
+        val following = entries[(ordinal + 1) % entries.size]
+        return if (!today && following == SIX_TO_NOW) following.next() else following
+    }
+
+    /** On a past day the ± windows centre on noon, so say so. */
+    fun label(today: Boolean): String = if (today) label else label.replace("Now", "Noon")
 
     /**
      * The slice of [day] (midnight to midnight) to show at [now]. 6am to now is the
@@ -23,7 +30,7 @@ enum class ChartZoom(val label: String) {
      */
     fun window(day: Pair<Instant, Instant>, now: Instant): Pair<Instant, Instant> {
         val (start, end) = day
-        val today = !now.isBefore(start) && now.isBefore(end)
+        val today = covers(day, now)
         return when (this) {
             FULL -> day
             SIX_TO_NOW -> {
@@ -33,6 +40,11 @@ enum class ChartZoom(val label: String) {
             NOW_3H -> around(day, if (today) now else start.plus(Duration.ofHours(12)), Duration.ofHours(3))
             NOW_1H -> around(day, if (today) now else start.plus(Duration.ofHours(12)), Duration.ofHours(1))
         }
+    }
+
+    companion object {
+        /** Whether [now] falls inside [day], i.e. the charts show today. */
+        fun covers(day: Pair<Instant, Instant>, now: Instant) = !now.isBefore(day.first) && now.isBefore(day.second)
     }
 
     private fun around(day: Pair<Instant, Instant>, centre: Instant, half: Duration): Pair<Instant, Instant> {

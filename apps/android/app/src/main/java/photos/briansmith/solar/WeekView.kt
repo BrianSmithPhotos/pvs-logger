@@ -17,6 +17,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -33,7 +34,7 @@ import java.time.format.DateTimeFormatter
 
 /** The last seven days: small day clocks, a kWh-per-day chart and the week's totals. */
 @Composable
-fun WeekScreen(model: SolarModel) {
+fun WeekScreen(model: SolarModel, open: (LocalDate) -> Unit) {
     val today = LocalDate.now()
     val days = Period.week(today)
     // Keyed on the day, so a new day loads the one that just finished.
@@ -47,7 +48,7 @@ fun WeekScreen(model: SolarModel) {
         // Four a row on a phone: 4 then 3, the gap filled so tiles keep one width.
         clocks.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { (date, clock) -> DayTile(date, clock, date == today, Modifier.weight(1f)) }
+                row.forEach { (date, clock) -> DayTile(date, clock, date == today, Modifier.weight(1f).clickable { open(date) }) }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }

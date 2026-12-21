@@ -100,7 +100,8 @@ fun ClockPainter.drawSunMarker() {
 
 /** Grid power now, the time, and where the sun is. */
 fun ClockPainter.drawCentre(netKw: Double?) {
-    if (!isToday || netKw == null) return
+    if (!isToday) return drawDayTotal()
+    if (netKw == null) return
     val exporting = netKw < 0
     val c = ring.centre
     val s = ring.scale
@@ -112,6 +113,19 @@ fun ClockPainter.drawCentre(netKw: Double?) {
     text(value, 44, gridColor(exporting), c)
     text(clockTime.format(now), 18, Palette.muted, Offset(c.x, c.y + 40 * s))
     day.sun.position(now)?.let { text(PanelText.sunNow(it), 14, Palette.sun, Offset(c.x, c.y + 66 * s)) }
+}
+
+/** A past day: its net grid energy, as the Week and Month tiles show, with a label and unit. */
+private fun ClockPainter.drawDayTotal() {
+    if (!day.hasData) return
+    val net = day.totals.fromGridKwh - day.totals.toGridKwh
+    val s = ring.scale
+    val value = buildAnnotatedString {
+        withStyle(SpanStyle(fontSize = (44 * s).toSp(), fontFamily = Typeface.grotesk, fontWeight = FontWeight.Medium)) { append("%.1f".format(abs(net))) }
+        withStyle(SpanStyle(fontSize = (20 * s).toSp())) { append(" kWh") }
+    }
+    text(if (net < 0) "Net export" else "Net import", 36, Palette.muted, Offset(ring.centre.x, ring.centre.y - 54 * s))
+    text(value, 44, gridColor(net < 0), ring.centre)
 }
 
 /** Week and month tiles: the day's net grid energy, kWh without the unit, as there is little room. */

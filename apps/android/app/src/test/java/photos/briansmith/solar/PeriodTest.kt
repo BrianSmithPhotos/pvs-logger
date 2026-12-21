@@ -18,6 +18,23 @@ class PeriodTest {
         assertEquals(dec14, week.last())
     }
 
+    /** Back from today gives yesterday; forward onto or past today gives null (today); by 0 opens a day. */
+    @Test fun stepStopsAtToday() {
+        val dec13 = LocalDate.of(2026, 12, 13)
+        assertEquals(dec13, Period.step(null, -1, dec14))
+        assertEquals(LocalDate.of(2026, 12, 12), Period.step(dec13, -1, dec14))
+        assertNull(Period.step(dec13, 1, dec14))
+        assertNull(Period.step(null, 1, dec14))
+        assertEquals(dec13, Period.step(dec13, 0, dec14))
+        assertNull(Period.step(dec14, 0, dec14))
+    }
+
+    @Test fun swipeDirection() {
+        assertEquals(-1, Period.swipeDays(120f, 80f))
+        assertEquals(1, Period.swipeDays(-120f, 80f))
+        assertEquals(0, Period.swipeDays(50f, 80f))
+    }
+
     @Test fun titles() {
         assertEquals("December 8 – 14", Period.title(Period.week(dec14), Locale.US))
         assertEquals("Nov 29 – Dec 5", Period.title(Period.week(LocalDate.of(2026, 12, 5)), Locale.US))

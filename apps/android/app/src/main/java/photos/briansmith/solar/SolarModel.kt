@@ -36,10 +36,29 @@ class SolarModel(private val prefs: SharedPreferences) {
 
     /** Finished days never change, so Week and Month fetch each one only once. */
     private val pastClocks = mutableStateMapOf<LocalDate, ClockDay>()
+    /** Past days' full rows for the Day charts; also fixed once the day is over. */
+    private val pastDays = mutableStateMapOf<LocalDate, Day>()
 
     /** The clock for [date]: today's from the regular refresh, past days from the cache. */
     fun clockOn(date: LocalDate): ClockDay? =
         if (date == LocalDate.now()) clock?.takeIf { it.date == date.toString() } else pastClocks[date]
+
+    /** The rows for [date]: today's from the regular refresh, past days from the cache. */
+    fun dayOn(date: LocalDate): Day? = if (date == LocalDate.now()) today else pastDays[date]
+
+    /** One past day for the Day screen: its clock and rows, each fetched once. */
+    suspend fun loadDay(date: LocalDate) {
+        if (date >= LocalDate.now()) return
+        loadPast(listOf(date))
+        if (date in pastDays) return
+        try {
+            pastDays[date] = Api.day(get("day/$date"))
+        } catch (e: IOException) {
+            error = e.message ?: e.javaClass.simpleName
+        } catch (e: JSONException) {
+            error = "unexpected reply: ${e.message}"
+        }
+    }
 
     /** Fetches past days not yet cached, one at a time to stay gentle on the server. */
     suspend fun loadPast(dates: List<LocalDate>) {

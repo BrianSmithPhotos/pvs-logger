@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -27,7 +28,7 @@ import java.time.format.DateTimeFormatter
 
 /** The month so far: a calendar of small day clocks, days to come dashed, and the month's totals. */
 @Composable
-fun MonthScreen(model: SolarModel) {
+fun MonthScreen(model: SolarModel, open: (LocalDate) -> Unit) {
     val today = LocalDate.now()
     val grid = Period.monthGrid(today)
     val past = grid.filterNotNull().filter { it <= today }
@@ -47,7 +48,8 @@ fun MonthScreen(model: SolarModel) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     week.forEach { date ->
                         if (date == null) Spacer(Modifier.weight(1f))
-                        else MonthTile(date, model.clockOn(date), today, Modifier.weight(1f))
+                        // Days to come have nothing to show, so only past days and today open.
+                        else MonthTile(date, model.clockOn(date), today, Modifier.weight(1f).clickable(enabled = date <= today) { open(date) })
                     }
                     repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
                 }

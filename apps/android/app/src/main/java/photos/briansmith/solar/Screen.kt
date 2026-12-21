@@ -1,6 +1,8 @@
 package photos.briansmith.solar
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,32 +20,40 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
 
 enum class Tab { Day, Week, Month }
 
 @Composable
 fun SolarScreen(model: SolarModel, padding: PaddingValues, onServerSaved: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.Day) }
+    // The past day the Day screen shows; null is today (see Period.step).
+    var pastDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    val open = { date: LocalDate -> pastDay = Period.step(date, 0, LocalDate.now()); tab = Tab.Day }
     Column(
         Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Header(model, onServerSaved)
-        Tabs(tab) { tab = it }
+        // Picking Day, even when it is already picked, always shows today.
+        Tabs(tab) { if (it == Tab.Day) pastDay = null; tab = it }
         model.error?.let { Text("${model.server}: $it", color = MaterialTheme.colorScheme.error) }
         when (tab) {
-            Tab.Day -> DayScreen(model)
-            Tab.Week -> WeekScreen(model)
-            Tab.Month -> MonthScreen(model)
+            Tab.Day -> DayScreen(model, pastDay) { pastDay = Period.step(pastDay, it, LocalDate.now()) }
+            Tab.Week -> WeekScreen(model, open)
+            Tab.Month -> MonthScreen(model, open)
         }
     }
 }
@@ -60,19 +70,34 @@ private fun Tabs(selected: Tab, onSelect: (Tab) -> Unit) {
 }
 
 @Composable
-private fun DayScreen(model: SolarModel) {
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        model.clock?.let { clock ->
-            DayHeader(clock)
-            ClockView(clock, model.latest?.system?.netP)
-            DayCards(clock, model.latest?.weather, model.today?.panelCounts.orEmpty())
+private fun DayScreen(model: SolarModel, pastDay: LocalDate?, onStep: (Int) -> Unit) {
+    val date = pastDay ?: LocalDate.now()
+    val isToday = pastDay == null
+    LaunchedEffect(pastDay) { pastDay?.let { model.loadDay(it) } }
+    // Horizontal drags only, so the page still scrolls; the charts zoom by tapping, so nothing else wants them.
+    val swipe = Modifier.pointerInput(Unit) {
+        var dx = 0f
+        detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
+            Period.swipeDays(dx, 80.dp.toPx()).takeIf { it != 0 }?.let(onStep)
+        }) { _, amount -> dx += amount }
+    }
+    Column(swipe, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        model.clockOn(date)?.let { clock ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { DayHeader(clock) }
+                TextButton(onClick = { onStep(-1) }) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
+                TextButton(onClick = { onStep(1) }, enabled = !isToday) { Text("›", style = MaterialTheme.typography.headlineMedium) }
+            }
+            // Live readings belong to today only.
+            ClockView(clock, if (isToday) model.latest?.system?.netP else null)
+            DayCards(clock, if (isToday) model.latest?.weather else null, model.today?.panelCounts.orEmpty(), isToday)
         }
-        model.today?.let { day ->
-            // One zoom for all three charts; rememberSaveable keeps it across rotation.
-            var zoom by rememberSaveable { mutableStateOf(ChartZoom.SIX_TO_NOW) }
-            PowerChart(day.system, zoom) { zoom = zoom.next() }
-            FaceStackChart(day.faceTotals, zoom) { zoom = zoom.next() }
-            FaceChart(day.faceCurves, day.panelCounts, zoom) { zoom = zoom.next() }
+        model.dayOn(date)?.let { day ->
+            // One zoom for all three charts, fresh for each day; rememberSaveable keeps it across rotation.
+            var zoom by rememberSaveable(date.toString()) { mutableStateOf(if (isToday) ChartZoom.SIX_TO_NOW else ChartZoom.FULL) }
+            PowerChart(day.system, zoom) { zoom = zoom.next(isToday) }
+            FaceStackChart(day.faceTotals, zoom) { zoom = zoom.next(isToday) }
+            FaceChart(day.faceCurves, day.panelCounts, zoom) { zoom = zoom.next(isToday) }
         }
     }
 }

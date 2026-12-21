@@ -49,7 +49,7 @@ fun DayHeader(clock: ClockDay) {
 }
 
 @Composable
-fun DayCards(clock: ClockDay, weatherNow: WeatherRow?, panelCounts: Map<String, Int>) {
+fun DayCards(clock: ClockDay, weatherNow: WeatherRow?, panelCounts: Map<String, Int>, isToday: Boolean) {
     val totals = clock.totals
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Produced(totals, clock.forecast?.kwh)
@@ -58,7 +58,7 @@ fun DayCards(clock: ClockDay, weatherNow: WeatherRow?, panelCounts: Map<String, 
             Stat("Self-use", Palette.text, totals.selfUsePct?.let { "%.0f".format(it) } ?: "-", "%")
             Stat("From grid", Palette.muted, kwh(totals.fromGridKwh), "kWh", note = "To grid ${kwh(totals.toGridKwh)} kWh")
         }
-        Weather(clock, weatherNow)
+        Weather(clock, weatherNow, isToday)
         Legend(panelCounts)
     }
 }
@@ -109,22 +109,25 @@ fun RowScope.Stat(title: String, color: Color, value: String, unit: String, note
 }
 
 @Composable
-private fun Weather(clock: ClockDay, now: WeatherRow?) {
+private fun Weather(clock: ClockDay, now: WeatherRow?, isToday: Boolean) {
     val sun = clock.sun
     // Today's forecast covers the whole day; without one, the hours seen so far.
     val highLow = clock.forecast?.let { PanelText.highLow(it.highC, it.lowC) }
         ?: PanelText.highLow(clock.weather)?.let { (h, l) -> "H $h° L $l°" }
-    val summary = listOfNotNull(PanelText.conditions(now?.cloudPct, now?.precipMm), highLow)
+    // Today: the latest reading. A past day: its daylight average, as the Week tiles use.
+    val conditions = if (isToday) PanelText.conditions(now?.cloudPct, now?.precipMm)
+        else PanelText.conditions(clock.daylightCloud, null)
+    val summary = listOfNotNull(conditions, highLow)
         .filter { it.isNotEmpty() }.joinToString(" · ")
     Card {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Big(now?.tempC?.let { "${ClockGeometry.fahrenheit(it)}°F" } ?: "-", Modifier.alignByBaseline())
+            if (isToday) Big(now?.tempC?.let { "${ClockGeometry.fahrenheit(it)}°F" } ?: "-", Modifier.alignByBaseline())
             Muted(summary, Modifier.alignByBaseline())
         }
         Pair("Daylight ${PanelText.daylight(sun.sunrise, sun.sunset)}",
             "Sun highest ${sun.noonElevation.toInt()}° at ${clockTime.format(sun.noon)}").let { SmallRow(it) }
-        // Kept for a later panel-efficiency study: what the panels could have had.
-        Pair("Solar radiation ${now?.ghiWm2?.let { "${it.toInt()} W/m²" } ?: "-"}",
+        // Kept for a later panel-efficiency study: what the panels could have had. Live, so today only.
+        if (isToday) Pair("Solar radiation ${now?.ghiWm2?.let { "${it.toInt()} W/m²" } ?: "-"}",
             sun.position(Instant.now())?.let(PanelText::sunNow) ?: "Sun down").let { SmallRow(it) }
         clock.forecast?.let { Text(PanelText.tomorrow(it.tomorrow), style = MaterialTheme.typography.bodyMedium) }
         Text("Weather data by Open-Meteo.com (CC BY 4.0)", style = MaterialTheme.typography.labelSmall, color = Palette.muted)

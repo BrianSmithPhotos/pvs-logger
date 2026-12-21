@@ -25,6 +25,20 @@ object Period {
     }
 
     /**
+     * The Day screen's date moved by [days]: null means today, so a screen left open
+     * overnight follows the clock. Stepping onto or past today gives null; by 0 opens a tile's day.
+     */
+    fun step(day: LocalDate?, days: Int, today: LocalDate): LocalDate? =
+        (day ?: today).plusDays(days.toLong()).takeIf { it < today }
+
+    /** Days to step for a finished sideways drag of [dx] px: right is back a day, left forward. */
+    fun swipeDays(dx: Float, minimum: Float): Int = when {
+        dx > minimum -> -1
+        dx < -minimum -> 1
+        else -> 0
+    }
+
+    /**
      * Every day of the month containing [day], led by nulls so the 1st falls under its
      * weekday in a seven-column grid that starts on [firstDay].
      */
