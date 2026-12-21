@@ -8,6 +8,14 @@ enum Period {
         return (0..<7).reversed().map { calendar.date(byAdding: .day, value: -$0, to: end)! }
     }
 
+    /// The Day view's date moved by `days`: nil means today, so a view left open
+    /// overnight follows the clock. Stepping onto or past today gives nil.
+    static func step(_ day: Date?, by days: Int, today: Date, calendar: Calendar = .current) -> Date? {
+        let start = calendar.startOfDay(for: day ?? today)
+        let moved = calendar.date(byAdding: .day, value: days, to: start)!
+        return moved < calendar.startOfDay(for: today) ? moved : nil
+    }
+
     /// Every day of the month containing `day`, led by nil blanks so the 1st falls
     /// under its weekday in a grid whose first column is the calendar's first weekday.
     static func monthGrid(containing day: Date, calendar: Calendar = .current) -> [Date?] {

@@ -68,6 +68,16 @@ struct PeriodTests {
         #expect(SolarModel.dayKey(week.last!) == "2026-12-14")
     }
 
+    /// Back from today gives yesterday; forward from yesterday, or past today, gives nil (today).
+    @Test func stepStopsAtToday() throws {
+        let today = try Date("2026-12-14T15:00:00-08:00", strategy: .iso8601)
+        let yesterday = try #require(Period.step(nil, by: -1, today: today))
+        #expect(SolarModel.dayKey(yesterday) == "2026-12-13")
+        #expect(SolarModel.dayKey(try #require(Period.step(yesterday, by: -1, today: today))) == "2026-12-12")
+        #expect(Period.step(yesterday, by: 1, today: today) == nil)
+        #expect(Period.step(nil, by: 1, today: today) == nil)
+    }
+
     /// 70.6 / 20.7 / 8.7 rounds to 71 / 21 / 9 = 101; floors give 98, and the two largest remainders (.7, .7) take the last points: 70 / 21 / 9.
     @Test func sharesTotal100() {
         #expect(PanelText.shares([7.06, 2.07, 0.87]) == [70, 21, 9])

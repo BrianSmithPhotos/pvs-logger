@@ -17,6 +17,8 @@ final class SolarModel {
     var clock: ClockDay?
     /// Past days' clocks, by YYYY-MM-DD: they never change, so each is fetched once.
     var pastClocks: [String: ClockDay] = [:]
+    /// Past days' full rows for the Graph, by YYYY-MM-DD; also fixed once the day is over.
+    var pastDays: [String: Day] = [:]
     var error: String?
 
     /// YYYY-MM-DD in local time; the default ISO 8601 style is GMT, which is tomorrow after 4pm here.
@@ -27,6 +29,24 @@ final class SolarModel {
     /// Today's clock from the minute refresh, earlier days from the cache.
     func clock(on date: Date) -> ClockDay? {
         Calendar.current.isDateInToday(date) ? clock : pastClocks[Self.dayKey(date)]
+    }
+
+    /// Today's rows from the minute refresh, earlier days from the cache.
+    func day(on date: Date) -> Day? {
+        Calendar.current.isDateInToday(date) ? today : pastDays[Self.dayKey(date)]
+    }
+
+    /// One past day for the Day view: its clock and rows, each fetched once.
+    func loadDay(_ date: Date) async {
+        guard !Calendar.current.isDateInToday(date) else { return }
+        await loadPast([date])
+        let key = Self.dayKey(date)
+        guard pastDays[key] == nil else { return }
+        do {
+            pastDays[key] = try await fetch("day/" + key)
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 
     /// Fetch the past days not cached yet, one at a time to stay gentle on the Mac.

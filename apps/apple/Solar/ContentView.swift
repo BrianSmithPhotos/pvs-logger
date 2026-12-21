@@ -9,6 +9,9 @@ struct ContentView: View {
     @State private var editingServer = false
     @AppStorage("tab") private var tab = Tab.day
     @AppStorage("dayView") private var dayView = DayView.clock
+    /// The past day the Day view shows; nil is today (see Period.step).
+    @State private var pastDay: Date?
+    private var shownDay: Date { pastDay ?? .now }
 
     var body: some View {
         NavigationStack {
@@ -27,6 +30,11 @@ struct ContentView: View {
                         .fixedSize()
                     }
                     if tab == .day {
+                        ToolbarItemGroup {
+                            Button("Previous day", systemImage: "chevron.left") { step(-1) }
+                            Button("Next day", systemImage: "chevron.right") { step(1) }
+                                .disabled(pastDay == nil)
+                        }
                         ToolbarItem {
                             Picker("View", selection: $dayView) {
                                 ForEach(DayView.allCases, id: \.self) { Text($0.rawValue) }
@@ -40,6 +48,7 @@ struct ContentView: View {
                     }
                 }
                 .sheet(isPresented: $editingServer) { ServerSheet(model: model) }
+                .task(id: pastDay) { if let pastDay { await model.loadDay(pastDay) } }
         }
     }
 
@@ -57,7 +66,7 @@ struct ContentView: View {
                     if tab == .month {
                         TimelineView(.everyMinute) { MonthView(model: model, now: $0.date, size: geo.size) }
                     }
-                    if tab == .day, dayView == .clock, let clock = model.clock {
+                    if tab == .day, dayView == .clock, let clock = model.clock(on: shownDay) {
                         let landscape = geo.size.width > geo.size.height
                         let layout = landscape
                             ? AnyLayout(HStackLayout(alignment: .top, spacing: 24))
@@ -66,14 +75,16 @@ struct ContentView: View {
                             // Landscape: no taller than the screen (less the page padding), so it fits
                             // without scrolling. Portrait stacks and scrolls, so width alone sets it.
                             clockDisc(clock, maxSide: landscape ? geo.size.height - 32 : 720)
-                            DayPanel(clock: clock, weatherNow: model.latest?.weather,
+                            // Live weather belongs to today only; a past day shows none yet.
+                            DayPanel(clock: clock, weatherNow: pastDay == nil ? model.latest?.weather : nil,
                                      panelCounts: model.today?.panelCounts ?? [:], now: .now)
                                 .frame(maxWidth: 460)
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    if tab == .day, dayView == .graph, let day = model.today {
-                        GraphView(day: day)
+                    if tab == .day, dayView == .graph, let day = model.day(on: shownDay) {
+                        // A new identity per day, so the zoom window opens fresh on each one.
+                        GraphView(day: day).id(SolarModel.dayKey(shownDay))
                     }
                 }
                 .padding()
@@ -86,11 +97,17 @@ struct ContentView: View {
     /// The clock on a round glass disc. TimelineView redraws the now hand each minute between fetches.
     private func clockDisc(_ clock: ClockDay, maxSide: CGFloat) -> some View {
         TimelineView(.everyMinute) { timeline in
-            ClockView(day: clock, now: timeline.date, netKw: model.latest?.system?.netP)
+            ClockView(day: clock, now: timeline.date, netKw: pastDay == nil ? model.latest?.system?.netP : nil)
         }
         .padding(8)
         .glassEffect(.regular, in: .circle)
         .frame(maxWidth: min(720, maxSide))
+    }
+}
+
+extension ContentView {
+    private func step(_ days: Int) {
+        pastDay = Period.step(pastDay, by: days, today: .now)
     }
 }
 
