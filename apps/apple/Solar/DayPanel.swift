@@ -8,6 +8,8 @@ struct DayPanel: View {
     let now: Date
 
     private var totals: ClockTotals { clock.totals }
+    /// Live readings (temperature, radiation, sun now) only mean something today.
+    private var isToday: Bool { Calendar.current.isDate(now, inSameDayAs: clock.sun.noon) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -91,10 +93,15 @@ struct DayPanel: View {
         // Today's forecast covers the whole day; without one, the hours seen so far.
         let highLow = clock.forecast.flatMap { PanelText.highLow(highC: $0.highC, lowC: $0.lowC) }
             ?? PanelText.highLow(clock.weather).map { "H \($0.high)° L \($0.low)°" }
-        let conditions = PanelText.conditions(cloudPct: weatherNow?.cloudPct, precipMm: weatherNow?.precipMm)
+        // Today: the latest reading. A past day: its daylight average, as the Week tiles use.
+        let conditions = isToday
+            ? PanelText.conditions(cloudPct: weatherNow?.cloudPct, precipMm: weatherNow?.precipMm)
+            : PanelText.conditions(cloudPct: clock.daylightCloud, precipMm: nil)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(weatherNow?.tempC.map { "\(ClockGeometry.fahrenheit($0))°F" } ?? "-").font(.grotesk(.title))
+                if isToday {
+                    Text(weatherNow?.tempC.map { "\(ClockGeometry.fahrenheit($0))°F" } ?? "-").font(.grotesk(.title))
+                }
                 Text([conditions, highLow ?? ""]
                     .filter { !$0.isEmpty }.joined(separator: " · "))
                     .foregroundStyle(Palette.muted)
@@ -105,13 +112,15 @@ struct DayPanel: View {
                 Text("Sun highest \(Int(sun.noonElevation.rounded()))° at \(sun.noon.formatted(date: .omitted, time: .shortened))")
             }
             .font(.inter(.subheadline))
-            HStack {
-                // Kept for a later panel-efficiency study: what the panels could have had.
-                Text("Solar radiation \(weatherNow?.ghiWm2.map { "\(Int($0)) W/m²" } ?? "-")")
-                Spacer()
-                Text(sun.position(at: now).map(PanelText.sunNow) ?? "Sun down")
+            if isToday {
+                HStack {
+                    // Kept for a later panel-efficiency study: what the panels could have had.
+                    Text("Solar radiation \(weatherNow?.ghiWm2.map { "\(Int($0)) W/m²" } ?? "-")")
+                    Spacer()
+                    Text(sun.position(at: now).map(PanelText.sunNow) ?? "Sun down")
+                }
+                .font(.inter(.subheadline))
             }
-            .font(.inter(.subheadline))
             if let tomorrow = clock.forecast?.tomorrow {
                 Text(PanelText.tomorrow(tomorrow)).font(.inter(.subheadline))
             }

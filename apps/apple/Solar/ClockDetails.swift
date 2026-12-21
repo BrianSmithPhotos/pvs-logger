@@ -76,7 +76,8 @@ extension ClockView {
 
     /// Grid power now, the time, and where the sun is.
     func drawCentre(_ context: GraphicsContext, _ ring: ClockRing) {
-        guard isToday, let net = netKw else { return }
+        guard isToday else { return drawDayTotal(context, ring) }
+        guard let net = netKw else { return }
         let exporting = net < 0
         let c = ring.centre, s = ring.scale
         let kw = abs(net).formatted(.number.precision(.fractionLength(2)))
@@ -89,6 +90,18 @@ extension ClockView {
             let line = PanelText.sunNow(sun)
             context.draw(text(line, 13, Palette.sun, ring), at: CGPoint(x: c.x, y: c.y + 60 * s))
         }
+    }
+
+    /// A past day: its net grid energy, as the Week and Month tiles show, with a label and unit.
+    func drawDayTotal(_ context: GraphicsContext, _ ring: ClockRing) {
+        guard day.hasData else { return }
+        let net = day.totals.fromGridKwh - day.totals.toGridKwh
+        let c = ring.centre, s = ring.scale
+        let kwh = abs(net).formatted(.number.precision(.fractionLength(1)))
+        let value = Text("\(Text(kwh).font(.grotesk(size: 44 * s))) \(Text("kWh").font(.inter(size: 20 * s)))")
+            .foregroundStyle(Self.gridColor(exporting: net < 0))
+        context.draw(text(net < 0 ? "Net export" : "Net import", 28, Palette.muted, ring), at: CGPoint(x: c.x, y: c.y - 50 * s))
+        context.draw(value, at: c)
     }
 
     /// Week and month tiles: the day's net grid energy, kWh without the unit, as there is little room.

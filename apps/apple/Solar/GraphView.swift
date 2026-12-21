@@ -41,7 +41,10 @@ struct GraphView: View {
 
     private var controls: some View {
         HStack {
-            Button("6 AM to now") { window = .opening(day: domain, now: .now) }
+            // A past day opens full and has no "now" to zoom to.
+            if domain.contains(.now) {
+                Button("6 AM to now") { window = .opening(day: domain, now: .now) }
+            }
             Button("Full day") { window = .full(day: domain) }
             Spacer()
             Button("Zoom out", systemImage: "minus.magnifyingglass") { zoom(by: 0.5) }
