@@ -16,6 +16,13 @@ enum Period {
         return moved < calendar.startOfDay(for: today) ? moved : nil
     }
 
+    /// Days to step for a finished swipe: right is back a day, left is forward.
+    /// It must be long and mostly sideways, so a vertical scroll never changes the day.
+    static func swipeDays(_ translation: CGSize) -> Int {
+        guard abs(translation.width) > 80, abs(translation.width) > 2 * abs(translation.height) else { return 0 }
+        return translation.width > 0 ? -1 : 1
+    }
+
     /// Every day of the month containing `day`, led by nil blanks so the 1st falls
     /// under its weekday in a grid whose first column is the calendar's first weekday.
     static func monthGrid(containing day: Date, calendar: Calendar = .current) -> [Date?] {

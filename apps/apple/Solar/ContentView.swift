@@ -81,6 +81,14 @@ struct ContentView: View {
                                 .frame(maxWidth: 460)
                         }
                         .frame(maxWidth: .infinity)
+                        #if os(iOS)
+                        // Simultaneous, so the page still scrolls; the Mac has the chevrons.
+                        .contentShape(.rect)
+                        .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { drag in
+                            let days = Period.swipeDays(drag.translation)
+                            if days != 0 { step(days) }
+                        })
+                        #endif
                     }
                     if tab == .day, dayView == .graph, let day = model.day(on: shownDay) {
                         // A new identity per day, so the zoom window opens fresh on each one.

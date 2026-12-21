@@ -78,6 +78,14 @@ struct PeriodTests {
         #expect(Period.step(nil, by: 1, today: today) == nil)
     }
 
+    /// Right goes back, left forward; short or mostly vertical drags do nothing.
+    @Test func swipeDirection() {
+        #expect(Period.swipeDays(CGSize(width: 120, height: 10)) == -1)
+        #expect(Period.swipeDays(CGSize(width: -120, height: 10)) == 1)
+        #expect(Period.swipeDays(CGSize(width: 50, height: 0)) == 0)
+        #expect(Period.swipeDays(CGSize(width: 120, height: 90)) == 0)
+    }
+
     /// 70.6 / 20.7 / 8.7 rounds to 71 / 21 / 9 = 101; floors give 98, and the two largest remainders (.7, .7) take the last points: 70 / 21 / 9.
     @Test func sharesTotal100() {
         #expect(PanelText.shares([7.06, 2.07, 0.87]) == [70, 21, 9])
