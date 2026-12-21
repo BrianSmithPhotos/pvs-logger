@@ -5,6 +5,7 @@ struct MonthView: View {
     let model: SolarModel
     let now: Date
     let size: CGSize   // the page's size, to choose landscape or stacked
+    let open: (Date) -> Void
 
     private var grid: [Date?] { Period.monthGrid(containing: now) }
     private var past: [Date] { grid.compactMap { $0 }.filter { $0 <= now } }
@@ -57,7 +58,9 @@ struct MonthView: View {
                     ForEach(0 ..< 7, id: \.self) { d in
                         Group {
                             if let date = weeks[w][d] {
-                                MonthTile(date: date, clock: model.clock(on: date), now: now)
+                                Button { open(date) } label: { MonthTile(date: date, clock: model.clock(on: date), now: now) }
+                                    .buttonStyle(.plain)
+                                    .disabled(date > now)   // days to come have nothing to show
                             } else {
                                 Color.clear
                             }

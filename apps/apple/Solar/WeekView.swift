@@ -4,6 +4,7 @@ import SwiftUI
 struct WeekView: View {
     let model: SolarModel
     let now: Date
+    let open: (Date) -> Void
 
     private var days: [Date] { Period.week(endingOn: now) }
 
@@ -14,7 +15,10 @@ struct WeekView: View {
                 Text(Period.title(days)).font(.grotesk(.largeTitle))
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 12) {
-                ForEach(days, id: \.self) { DayTile(date: $0, clock: model.clock(on: $0), now: now) }
+                ForEach(days, id: \.self) { date in
+                    Button { open(date) } label: { DayTile(date: date, clock: model.clock(on: date), now: now) }
+                        .buttonStyle(.plain)
+                }
             }
             // Side by side when there is room (iPad landscape, Mac), else stacked.
             ViewThatFits(in: .horizontal) {

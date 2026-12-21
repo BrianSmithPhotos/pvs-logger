@@ -21,7 +21,7 @@ struct ContentView: View {
                 .toolbar {
                     // In the toolbar, not the panel, so they stay put when Graph hides the panel.
                     ToolbarItem(placement: .principal) {
-                        Picker("Period", selection: $tab) {
+                        Picker("Period", selection: pickedTab) {
                             ForEach(Tab.allCases, id: \.self) { Text($0.rawValue) }
                         }
                         .pickerStyle(.segmented)
@@ -61,10 +61,10 @@ struct ContentView: View {
                         Text("\(model.server): \(error)").foregroundStyle(.red)
                     }
                     if tab == .week {
-                        TimelineView(.everyMinute) { WeekView(model: model, now: $0.date) }
+                        TimelineView(.everyMinute) { WeekView(model: model, now: $0.date, open: open) }
                     }
                     if tab == .month {
-                        TimelineView(.everyMinute) { MonthView(model: model, now: $0.date, size: geo.size) }
+                        TimelineView(.everyMinute) { MonthView(model: model, now: $0.date, size: geo.size, open: open) }
                     }
                     if tab == .day, dayView == .clock, let clock = model.clock(on: shownDay) {
                         let landscape = geo.size.width > geo.size.height
@@ -116,6 +116,21 @@ struct ContentView: View {
 extension ContentView {
     private func step(_ days: Int) {
         pastDay = Period.step(pastDay, by: days, today: .now)
+    }
+
+    /// The tab picker's selection: picking Day always shows today. Tiles set `tab`
+    /// directly, so opening a past day is not undone by this.
+    private var pickedTab: Binding<Tab> {
+        Binding { tab } set: {
+            if $0 == .day { pastDay = nil }
+            tab = $0
+        }
+    }
+
+    /// A Week or Month tile's day, in the Day view. Stepping by 0 gives nil for today.
+    private func open(_ date: Date) {
+        pastDay = Period.step(date, by: 0, today: .now)
+        tab = .day
     }
 }
 

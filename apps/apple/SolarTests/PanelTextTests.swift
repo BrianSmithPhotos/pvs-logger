@@ -76,6 +76,9 @@ struct PeriodTests {
         #expect(SolarModel.dayKey(try #require(Period.step(yesterday, by: -1, today: today))) == "2026-12-12")
         #expect(Period.step(yesterday, by: 1, today: today) == nil)
         #expect(Period.step(nil, by: 1, today: today) == nil)
+        // By 0 opens a tile's day: its midnight, or nil for today.
+        #expect(SolarModel.dayKey(try #require(Period.step(yesterday.addingTimeInterval(3600), by: 0, today: today))) == "2026-12-13")
+        #expect(Period.step(today, by: 0, today: today) == nil)
     }
 
     /// Right goes back, left forward; short or mostly vertical drags do nothing.
