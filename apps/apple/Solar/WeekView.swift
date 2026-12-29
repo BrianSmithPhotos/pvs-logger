@@ -49,7 +49,7 @@ extension WeekView {
             GridRow {
                 TotalCard(title: "Self-use", color: Palette.text, value: summary.selfUsePct.map { "\(Int($0.rounded()))" } ?? "-", unit: "%")
                 if let best = summary.best {
-                    TotalCard(title: "Best day", color: Palette.muted, value: best.date.formatted(.dateTime.weekday(.abbreviated)), unit: "",
+                    TotalCard(title: "Best day", color: Palette.muted, value: best.date.formatted(.home.weekday(.abbreviated)), unit: "",
                               note: ["\(kwh(best.clock.totals.producedKwh)) kWh",
                                      PanelText.conditions(cloudPct: best.clock.daylightCloud, precipMm: nil)]
                                 .filter { !$0.isEmpty }.joined(separator: " · "))
@@ -91,11 +91,11 @@ struct DayTile: View {
     let clock: ClockDay?
     let now: Date
 
-    private var isToday: Bool { Calendar.current.isDate(date, inSameDayAs: now) }
+    private var isToday: Bool { Calendar.home.isDate(date, inSameDayAs: now) }
 
     var body: some View {
         VStack(spacing: 10) {
-            Text(isToday ? "Today \(date.formatted(.dateTime.day()))" : date.formatted(.dateTime.weekday(.abbreviated).day()))
+            Text(isToday ? "Today \(date.formatted(.home.day()))" : date.formatted(.home.weekday(.abbreviated).day()))
                 .font(.inter(.subheadline)).foregroundStyle(isToday ? Palette.text : Palette.muted)
             if let clock {
                 ClockView(day: clock, now: now, compact: true)

@@ -11,7 +11,7 @@ enum ChartAxes {
     static let legendSpacing: CGFloat = 14
 
     /// Midnight to midnight of the day that contains `date`.
-    static func day(of date: Date, calendar: Calendar = .current) -> ClosedRange<Date> {
+    static func day(of date: Date, calendar: Calendar = .home) -> ClosedRange<Date> {
         let start = calendar.startOfDay(for: date)
         return start...calendar.date(byAdding: .day, value: 1, to: start)!
     }
@@ -48,9 +48,9 @@ extension View {
         timeScale(domain, window: window)
             .modifier(MacChartControls(window: window, domain: domain))
             .chartXAxis {
-                AxisMarks(values: .stride(by: .hour, count: ChartAxes.tickHours(for: window.wrappedValue.length))) {
+                AxisMarks(values: .stride(by: .hour, count: ChartAxes.tickHours(for: window.wrappedValue.length), calendar: .home)) {
                     AxisGridLine()
-                    AxisValueLabel(format: .dateTime.hour()).font(ChartAxes.labelFont)
+                    AxisValueLabel(format: .home.hour()).font(ChartAxes.labelFont)
                 }
             }
     }

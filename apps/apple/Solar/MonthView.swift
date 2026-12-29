@@ -38,7 +38,7 @@ struct MonthView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Month to date").font(.inter(.subheadline)).foregroundStyle(Palette.muted)
-            Text(now, format: .dateTime.month(.wide).year()).font(.grotesk(.largeTitle))
+            Text(now, format: .home.month(.wide).year()).font(.grotesk(.largeTitle))
         }
     }
 
@@ -92,7 +92,7 @@ struct MonthTile: View {
     let clock: ClockDay?
     let now: Date
 
-    private var isToday: Bool { Calendar.current.isDate(date, inSameDayAs: now) }
+    private var isToday: Bool { Calendar.home.isDate(date, inSameDayAs: now) }
     private var isFuture: Bool { !isToday && date > now }
 
     var body: some View {
@@ -100,12 +100,12 @@ struct MonthTile: View {
         ZStack(alignment: .topLeading) {
             if isFuture {
                 shape.stroke(Palette.muted.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                Text(date, format: .dateTime.day()).font(.inter(.subheadline)).foregroundStyle(Palette.muted)
+                Text(date, format: .home.day()).font(.inter(.subheadline)).foregroundStyle(Palette.muted)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 shape.fill(.white.opacity(0.06))
                 if let clock { ClockView(day: clock, now: now, compact: true).padding(14) }
-                Text(date, format: .dateTime.day()).font(.inter(.caption)).foregroundStyle(Palette.muted).padding(6)
+                Text(date, format: .home.day()).font(.inter(.caption)).foregroundStyle(Palette.muted).padding(6)
             }
         }
         .overlay { if isToday { shape.stroke(Palette.text.opacity(0.8), lineWidth: 1) } }

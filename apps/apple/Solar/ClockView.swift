@@ -80,7 +80,7 @@ struct ClockView: View {
         .aspectRatio(1, contentMode: .fit)
     }
 
-    var isToday: Bool { Calendar.current.isDate(now, inSameDayAs: day.sun.noon) }
+    var isToday: Bool { Calendar.home.isDate(now, inSameDayAs: day.sun.noon) }
 
     private func drawDaylight(_ context: GraphicsContext, _ ring: ClockRing) {
         let hours = ClockGeometry.hour(of: day.sun.sunrise)...ClockGeometry.hour(of: day.sun.sunset)

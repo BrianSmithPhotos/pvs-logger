@@ -29,7 +29,7 @@ import java.time.format.DateTimeFormatter
 /** The month so far: a calendar of small day clocks, days to come dashed, and the month's totals. */
 @Composable
 fun MonthScreen(model: SolarModel, open: (LocalDate) -> Unit) {
-    val today = LocalDate.now()
+    val today = homeToday()
     val grid = Period.monthGrid(today)
     val past = grid.filterNotNull().filter { it <= today }
     LaunchedEffect(today) { model.loadPast(past) }

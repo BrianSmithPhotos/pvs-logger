@@ -41,7 +41,7 @@ fun SolarScreen(model: SolarModel, padding: PaddingValues, onServerSaved: () -> 
     var tab by rememberSaveable { mutableStateOf(Tab.Day) }
     // The past day the Day screen shows; null is today (see Period.step).
     var pastDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
-    val open = { date: LocalDate -> pastDay = Period.step(date, 0, LocalDate.now()); tab = Tab.Day }
+    val open = { date: LocalDate -> pastDay = Period.step(date, 0, homeToday()); tab = Tab.Day }
     Column(
         Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -51,7 +51,7 @@ fun SolarScreen(model: SolarModel, padding: PaddingValues, onServerSaved: () -> 
         Tabs(tab) { if (it == Tab.Day) pastDay = null; tab = it }
         model.error?.let { Text("${model.server}: $it", color = MaterialTheme.colorScheme.error) }
         when (tab) {
-            Tab.Day -> DayScreen(model, pastDay) { pastDay = Period.step(pastDay, it, LocalDate.now()) }
+            Tab.Day -> DayScreen(model, pastDay) { pastDay = Period.step(pastDay, it, homeToday()) }
             Tab.Week -> WeekScreen(model, open)
             Tab.Month -> MonthScreen(model, open)
         }
@@ -71,7 +71,7 @@ private fun Tabs(selected: Tab, onSelect: (Tab) -> Unit) {
 
 @Composable
 private fun DayScreen(model: SolarModel, pastDay: LocalDate?, onStep: (Int) -> Unit) {
-    val date = pastDay ?: LocalDate.now()
+    val date = pastDay ?: homeToday()
     val isToday = pastDay == null
     LaunchedEffect(pastDay) { pastDay?.let { model.loadDay(it) } }
     // Horizontal drags only, so the page still scrolls; the charts zoom by tapping, so nothing else wants them.

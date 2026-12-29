@@ -14,7 +14,7 @@ struct WeekChart: View {
     private var bars: [Bar] {
         days.flatMap { date -> [Bar] in
             guard let c = clock(date), c.hasData else { return [] }
-            let day = date.formatted(.dateTime.weekday(.abbreviated))
+            let day = date.formatted(.home.weekday(.abbreviated))
             return zip(ClockDay.faces, c.totals.meterSplit).map { Bar(day: day, kind: "Solar", series: $0, kwh: $1) }
                 + [Bar(day: day, kind: "Usage", series: "Usage", kwh: c.totals.usedKwh)]
         }
@@ -29,7 +29,7 @@ struct WeekChart: View {
                     .position(by: .value("Kind", bar.kind))
             }
             // Every weekday on the axis, so days with no data keep their place.
-            .chartXScale(domain: days.map { $0.formatted(.dateTime.weekday(.abbreviated)) })
+            .chartXScale(domain: days.map { $0.formatted(.home.weekday(.abbreviated)) })
             .chartForegroundStyleScale(domain: ClockDay.faces + ["Usage"],
                                        range: ClockDay.faces.map { Palette.faces[$0]! } + [Palette.usage])
             .chartLegend(.hidden)

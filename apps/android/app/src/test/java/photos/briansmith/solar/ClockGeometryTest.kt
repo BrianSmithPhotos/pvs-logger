@@ -81,6 +81,12 @@ class ClockGeometryTest {
         assertEquals(32, G.fahrenheit(0.0))
     }
 
+    /** The tests run in Central time (build.gradle.kts), but the clock keeps the house's time. */
+    @Test fun hourIsAtHomeWhereverThePhoneIs() {
+        assertEquals("America/Chicago", ZoneId.systemDefault().id)
+        assertEquals(13.5, G.hour(java.time.Instant.parse("2026-12-14T21:30:00Z")), 1e-9)
+    }
+
     @Test fun hourOfInstant() {
         val zone = ZoneId.of("America/Los_Angeles")
         val at = ZonedDateTime.of(2026, 12, 14, 13, 30, 0, 0, zone).toInstant()

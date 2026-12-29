@@ -35,7 +35,7 @@ import java.time.format.DateTimeFormatter
 /** The last seven days: small day clocks, a kWh-per-day chart and the week's totals. */
 @Composable
 fun WeekScreen(model: SolarModel, open: (LocalDate) -> Unit) {
-    val today = LocalDate.now()
+    val today = homeToday()
     val days = Period.week(today)
     // Keyed on the day, so a new day loads the one that just finished.
     LaunchedEffect(today) { model.loadPast(days) }

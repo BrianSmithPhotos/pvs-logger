@@ -78,6 +78,19 @@ struct ClockGeometryTests {
         #expect(ClockGeometry.fahrenheit(0) == 32)
     }
 
+    /// The clock keeps the house's time. Fails only away from Pacific, so run with TEST_RUNNER_TZ=America/Chicago.
+    @Test func hourIsAtHomeWhereverTheDeviceIs() throws {
+        #expect(ClockGeometry.hour(of: try Date("2026-12-14T13:30:00-08:00", strategy: .iso8601)) == 13.5)
+    }
+
+    /// Labels too: 23:30 at the house is already the next day in Central time.
+    @Test func labelsAreAtHomeWhereverTheDeviceIs() throws {
+        let late = try Date("2026-12-14T23:30:00-08:00", strategy: .iso8601)
+        #expect(late.formatted(.homeClock.locale(Locale(identifier: "en_GB"))) == "23:30")
+        #expect(late.formatted(.home.day()) == "14")
+        #expect(SolarModel.dayKey(late) == "2026-12-14")
+    }
+
     @Test func hourOfDate() {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "America/Los_Angeles")!

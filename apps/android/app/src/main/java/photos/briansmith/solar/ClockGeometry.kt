@@ -105,7 +105,7 @@ object ClockGeometry {
     fun fahrenheit(celsius: Double): Int = (celsius * 9 / 5 + 32).roundToInt()
 
     /** Hours since local midnight, e.g. 13:30 -> 13.5. */
-    fun hour(of: Instant, zone: ZoneId = ZoneId.systemDefault()): Double {
+    fun hour(of: Instant, zone: ZoneId = HOME_ZONE): Double {
         val t = of.atZone(zone).toLocalTime()
         return t.hour + t.minute / 60.0 + t.second / 3600.0
     }

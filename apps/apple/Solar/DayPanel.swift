@@ -9,7 +9,7 @@ struct DayPanel: View {
 
     private var totals: ClockTotals { clock.totals }
     /// Live readings (temperature, radiation, sun now) only mean something today.
-    private var isToday: Bool { Calendar.current.isDate(now, inSameDayAs: clock.sun.noon) }
+    private var isToday: Bool { Calendar.home.isDate(now, inSameDayAs: clock.sun.noon) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -31,8 +31,8 @@ struct DayPanel: View {
         // The clock's date at noon, so a time zone shift can never show the wrong day.
         let date = (try? Date("\(clock.date)T12:00:00Z", strategy: .iso8601)) ?? .now
         return VStack(alignment: .leading, spacing: 2) {
-            Text(date, format: .dateTime.weekday(.wide)).font(.inter(.subheadline)).foregroundStyle(Palette.muted)
-            Text(date, format: .dateTime.day().month(.wide)).font(.grotesk(.largeTitle))
+            Text(date, format: .home.weekday(.wide)).font(.inter(.subheadline)).foregroundStyle(Palette.muted)
+            Text(date, format: .home.day().month(.wide)).font(.grotesk(.largeTitle))
         }
     }
 
@@ -109,7 +109,7 @@ struct DayPanel: View {
             HStack {
                 Text("Daylight \(PanelText.daylight(from: sun.sunrise, to: sun.sunset))")
                 Spacer()
-                Text("Sun highest \(Int(sun.noonElevation.rounded()))° at \(sun.noon.formatted(date: .omitted, time: .shortened))")
+                Text("Sun highest \(Int(sun.noonElevation.rounded()))° at \(sun.noon.formatted(.homeClock))")
             }
             .font(.inter(.subheadline))
             if isToday {

@@ -6,7 +6,7 @@ import SwiftUI
 extension ClockView {
     private static let sunOrange = Palette.faces["South"]!
     /// h:mm with no am/pm, e.g. 7:18 and 4:51, as on the design.
-    private static let shortTime = Date.FormatStyle().hour(.defaultDigits(amPM: .omitted)).minute()
+    private static let shortTime = Date.FormatStyle(timeZone: .home).hour(.defaultDigits(amPM: .omitted)).minute()
 
     func drawSunriseSunsetLines(_ context: GraphicsContext, _ ring: ClockRing) {
         var lines = Path()
@@ -85,7 +85,7 @@ extension ClockView {
             .foregroundStyle(Self.gridColor(exporting: exporting))
         context.draw(text(exporting ? "Export" : "Import", 28, Palette.muted, ring), at: CGPoint(x: c.x, y: c.y - 50 * s))
         context.draw(value, at: c)
-        context.draw(text(now.formatted(date: .omitted, time: .shortened), 14, Palette.muted, ring), at: CGPoint(x: c.x, y: c.y + 34 * s))
+        context.draw(text(now.formatted(.homeClock), 14, Palette.muted, ring), at: CGPoint(x: c.x, y: c.y + 34 * s))
         if let sun = day.sun.position(at: now) {
             let line = PanelText.sunNow(sun)
             context.draw(text(line, 13, Palette.sun, ring), at: CGPoint(x: c.x, y: c.y + 60 * s))

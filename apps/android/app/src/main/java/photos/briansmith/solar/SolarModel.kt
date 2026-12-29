@@ -41,14 +41,14 @@ class SolarModel(private val prefs: SharedPreferences) {
 
     /** The clock for [date]: today's from the regular refresh, past days from the cache. */
     fun clockOn(date: LocalDate): ClockDay? =
-        if (date == LocalDate.now()) clock?.takeIf { it.date == date.toString() } else pastClocks[date]
+        if (date == homeToday()) clock?.takeIf { it.date == date.toString() } else pastClocks[date]
 
     /** The rows for [date]: today's from the regular refresh, past days from the cache. */
-    fun dayOn(date: LocalDate): Day? = if (date == LocalDate.now()) today else pastDays[date]
+    fun dayOn(date: LocalDate): Day? = if (date == homeToday()) today else pastDays[date]
 
     /** One past day for the Day screen: its clock and rows, each fetched once. */
     suspend fun loadDay(date: LocalDate) {
-        if (date >= LocalDate.now()) return
+        if (date >= homeToday()) return
         loadPast(listOf(date))
         if (date in pastDays) return
         try {
@@ -62,7 +62,7 @@ class SolarModel(private val prefs: SharedPreferences) {
 
     /** Fetches past days not yet cached, one at a time to stay gentle on the server. */
     suspend fun loadPast(dates: List<LocalDate>) {
-        val today = LocalDate.now()
+        val today = homeToday()
         for (date in dates.filter { it < today && it !in pastClocks }) {
             try {
                 pastClocks[date] = Api.clock(get("clock/$date"))
@@ -84,8 +84,8 @@ class SolarModel(private val prefs: SharedPreferences) {
     suspend fun refresh() {
         try {
             latest = Api.latest(get("latest"))
-            // LocalDate.now() is the phone's local day, so evenings ask for today, not tomorrow.
-            val date = LocalDate.now()
+            // The house's day, not UTC's, so evenings ask for today, not tomorrow.
+            val date = homeToday()
             today = Api.day(get("day/$date"))
             clock = Api.clock(get("clock/$date"))
             error = null

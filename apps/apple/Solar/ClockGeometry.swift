@@ -88,7 +88,7 @@ enum ClockGeometry {
     }
 
     /// Hours since local midnight, e.g. 13:30 -> 13.5.
-    static func hour(of date: Date, calendar: Calendar = .current) -> Double {
+    static func hour(of date: Date, calendar: Calendar = .home) -> Double {
         let c = calendar.dateComponents([.hour, .minute, .second], from: date)
         return Double(c.hour!) + Double(c.minute!) / 60 + Double(c.second!) / 3600
     }

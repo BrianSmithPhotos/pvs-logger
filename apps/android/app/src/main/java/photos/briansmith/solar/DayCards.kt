@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import photos.briansmith.solar.PanelText.kwh
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -36,7 +35,7 @@ import java.time.format.FormatStyle
  * weather and legend. On a phone they stack under the clock, with the date above it.
  */
 
-private val clockTime = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
+private val clockTime = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(HOME_ZONE)
 
 /** Weekday over the date, e.g. "Monday" / "December 14". */
 @Composable

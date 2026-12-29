@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import photos.briansmith.solar.ClockGeometry.Radius as R
 
 /** Design colours from DESIGN.md, the same as the Apple app's Palette. */
@@ -101,7 +100,7 @@ class ClockPainter(
     val now: Instant,
     private val measurer: TextMeasurer,
 ) : DrawScope by scope {
-    val isToday = LocalDate.parse(day.date) == LocalDate.ofInstant(now, ZoneId.systemDefault())
+    val isToday = LocalDate.parse(day.date) == LocalDate.ofInstant(now, HOME_ZONE)
 
     fun draw(netKw: Double?, compact: Boolean = false) {
         // Back to front: wedge and guide lines, bars, rings, then paths and labels on top.

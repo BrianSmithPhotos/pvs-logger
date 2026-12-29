@@ -21,24 +21,24 @@ final class SolarModel {
     var pastDays: [String: Day] = [:]
     var error: String?
 
-    /// YYYY-MM-DD in local time; the default ISO 8601 style is GMT, which is tomorrow after 4pm here.
-    nonisolated private static let localDay = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
+    /// YYYY-MM-DD at the house; the default ISO 8601 style is GMT, which is tomorrow after 4pm here.
+    nonisolated private static let homeDay = Date.ISO8601FormatStyle(timeZone: .home).year().month().day()
 
-    nonisolated static func dayKey(_ date: Date) -> String { date.formatted(localDay) }
+    nonisolated static func dayKey(_ date: Date) -> String { date.formatted(homeDay) }
 
     /// Today's clock from the minute refresh, earlier days from the cache.
     func clock(on date: Date) -> ClockDay? {
-        Calendar.current.isDateInToday(date) ? clock : pastClocks[Self.dayKey(date)]
+        Calendar.home.isDateInToday(date) ? clock : pastClocks[Self.dayKey(date)]
     }
 
     /// Today's rows from the minute refresh, earlier days from the cache.
     func day(on date: Date) -> Day? {
-        Calendar.current.isDateInToday(date) ? today : pastDays[Self.dayKey(date)]
+        Calendar.home.isDateInToday(date) ? today : pastDays[Self.dayKey(date)]
     }
 
     /// One past day for the Day view: its clock and rows, each fetched once.
     func loadDay(_ date: Date) async {
-        guard !Calendar.current.isDateInToday(date) else { return }
+        guard !Calendar.home.isDateInToday(date) else { return }
         await loadPast([date])
         let key = Self.dayKey(date)
         guard pastDays[key] == nil else { return }
@@ -51,7 +51,7 @@ final class SolarModel {
 
     /// Fetch the past days not cached yet, one at a time to stay gentle on the Mac.
     func loadPast(_ dates: [Date]) async {
-        for date in dates where !Calendar.current.isDateInToday(date) && pastClocks[Self.dayKey(date)] == nil {
+        for date in dates where !Calendar.home.isDateInToday(date) && pastClocks[Self.dayKey(date)] == nil {
             do {
                 pastClocks[Self.dayKey(date)] = try await fetch("clock/" + Self.dayKey(date))
             } catch {

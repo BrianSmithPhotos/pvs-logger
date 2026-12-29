@@ -3,14 +3,14 @@ import Foundation
 /// The days a Week or Month view covers, as local midnights.
 enum Period {
     /// Seven days ending with `today`, oldest first.
-    static func week(endingOn today: Date, calendar: Calendar = .current) -> [Date] {
+    static func week(endingOn today: Date, calendar: Calendar = .home) -> [Date] {
         let end = calendar.startOfDay(for: today)
         return (0..<7).reversed().map { calendar.date(byAdding: .day, value: -$0, to: end)! }
     }
 
     /// The Day view's date moved by `days`: nil means today, so a view left open
     /// overnight follows the clock. Stepping onto or past today gives nil.
-    static func step(_ day: Date?, by days: Int, today: Date, calendar: Calendar = .current) -> Date? {
+    static func step(_ day: Date?, by days: Int, today: Date, calendar: Calendar = .home) -> Date? {
         let start = calendar.startOfDay(for: day ?? today)
         let moved = calendar.date(byAdding: .day, value: days, to: start)!
         return moved < calendar.startOfDay(for: today) ? moved : nil
@@ -25,7 +25,7 @@ enum Period {
 
     /// Every day of the month containing `day`, led by nil blanks so the 1st falls
     /// under its weekday in a grid whose first column is the calendar's first weekday.
-    static func monthGrid(containing day: Date, calendar: Calendar = .current) -> [Date?] {
+    static func monthGrid(containing day: Date, calendar: Calendar = .home) -> [Date?] {
         let first = calendar.dateInterval(of: .month, for: day)!.start
         let count = calendar.range(of: .day, in: .month, for: first)!.count
         let blanks = (calendar.component(.weekday, from: first) - calendar.firstWeekday + 7) % 7
@@ -34,7 +34,7 @@ enum Period {
     }
 
     /// Weekday headings for that grid: "Sun", "Mon", ... from the calendar's first weekday.
-    static func weekdayHeadings(calendar: Calendar = .current) -> [String] {
+    static func weekdayHeadings(calendar: Calendar = .home) -> [String] {
         let names = calendar.shortWeekdaySymbols
         return (0..<7).map { names[(calendar.firstWeekday - 1 + $0) % 7] }
     }
@@ -43,7 +43,7 @@ enum Period {
     /// locale's order and names the month once when both ends share it.
     static func title(_ days: [Date], locale: Locale = .current) -> String {
         guard let first = days.first, let last = days.last else { return "" }
-        return (first..<last).formatted(.interval.day().month(.wide).locale(locale))
+        return (first..<last).formatted(Date.IntervalFormatStyle(timeZone: .home).day().month(.wide).locale(locale))
     }
 
     /// An SF Symbol for the day's cloud cover.

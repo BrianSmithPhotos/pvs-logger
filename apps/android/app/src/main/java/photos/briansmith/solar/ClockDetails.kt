@@ -10,7 +10,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.abs
@@ -24,8 +23,8 @@ import photos.briansmith.solar.ClockGeometry.Radius as R
 
 private val sunOrange = Palette.faces.getValue("South")
 /** h:mm with no am/pm, e.g. 7:18 and 4:51, as on the design. */
-private val shortTime = DateTimeFormatter.ofPattern("h:mm").withZone(ZoneId.systemDefault())
-private val clockTime = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
+private val shortTime = DateTimeFormatter.ofPattern("h:mm").withZone(HOME_ZONE)
+private val clockTime = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(HOME_ZONE)
 
 fun ClockPainter.drawSunriseSunsetLines() {
     val dash = PathEffect.dashPathEffect(floatArrayOf(4 * ring.scale, 4 * ring.scale))
