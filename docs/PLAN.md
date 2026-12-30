@@ -148,16 +148,19 @@ Why: flight tracking, and the Mac can sleep or restart without stopping the
 logger, DNS or NAS access. Not for the electricity: that saves perhaps
 $15-50 a year.
 
-- Needs a new Pi (Pi 5 or similar, with Wi-Fi) and an SSD, since the logger
-  writes every minute. The old Pi has no Wi-Fi.
+- Start with the existing Pi 3 Model B (1 GB, Wi-Fi). Buy a newer one only if
+  it proves too slow, for example routing NAS traffic over its Wi-Fi.
+- Needs a proper 5 V 2.5 A supply (the NAS USB port under-powers it), a fresh
+  Raspberry Pi OS Lite, and an SSD, since the logger writes every minute.
 - The NAS cannot be cabled to the router. The Pi sits beside it, cabled to the
   NAS's second port and on Wi-Fi to the home network. The Mac keeps its own
   direct cable to the NAS.
 
 One service at a time, each proven before the next:
 
-1. Before buying: confirm the NAS has a second port, Wi-Fi is good beside it,
-   and an antenna there would have a clear view of the sky.
+1. Second NAS port and Pi link: proven 2026-12-30 (SSH from the NAS to the Pi).
+   Still to check: Wi-Fi is good beside the NAS, and an antenna there would
+   have a clear view of the sky.
 2. Flight tracking: USB ADS-B receiver, antenna and the Flightradar24 feeder.
    Check: aircraft appear, and the Pi stays up for a week.
 3. NAS link: a separate subnet for the Pi cable. The Pi takes over routing from
