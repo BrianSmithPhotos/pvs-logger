@@ -1,0 +1,13 @@
+# systemd user service for the Sense HAT; install like pvs-logger.service.
+# Needs: sudo apt install sense-hat
+[Unit]
+Description=Log indoor readings and show solar power on the Sense HAT
+
+[Service]
+Environment=PVS_DATA_DIR=%h/.local/share/pvs-logger
+ExecStart=/usr/bin/python3 %h/pvs-logger/pi/sense_panel.py
+Restart=always
+RestartSec=60
+
+[Install]
+WantedBy=default.target

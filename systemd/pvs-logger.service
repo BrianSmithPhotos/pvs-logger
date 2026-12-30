@@ -1,0 +1,15 @@
+# systemd user service: copy to ~/.config/systemd/user/, then
+#   systemctl --user enable --now pvs-logger
+#   sudo loginctl enable-linger $USER   (so it starts at boot, without a login)
+[Unit]
+Description=Log PVS6 solar data
+
+[Service]
+# %h is the user's home folder; systemd does not expand ~.
+WorkingDirectory=%h/pvs-logger
+ExecStart=%h/.local/bin/uv run --frozen --no-dev pvs-log
+Restart=always
+RestartSec=60
+
+[Install]
+WantedBy=default.target
