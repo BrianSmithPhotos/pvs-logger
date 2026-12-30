@@ -142,6 +142,39 @@ and Inter, bundled with their licences.
    and compare with what it produced.
 8. Later: Week and Month views, reusing `/api/clock`.
 
+## 10. Move the always-on services to a Raspberry Pi (future)
+
+Why: flight tracking, and the Mac can sleep or restart without stopping the
+logger, DNS or NAS access. Not for the electricity: that saves perhaps
+$15-50 a year.
+
+- Needs a new Pi (Pi 5 or similar, with Wi-Fi) and an SSD, since the logger
+  writes every minute. The old Pi has no Wi-Fi.
+- The NAS cannot be cabled to the router. The Pi sits beside it, cabled to the
+  NAS's second port and on Wi-Fi to the home network. The Mac keeps its own
+  direct cable to the NAS.
+
+One service at a time, each proven before the next:
+
+1. Before buying: confirm the NAS has a second port, Wi-Fi is good beside it,
+   and an antenna there would have a clear view of the sky.
+2. Flight tracking: USB ADS-B receiver, antenna and the Flightradar24 feeder.
+   Check: aircraft appear, and the Pi stays up for a week.
+3. NAS link: a separate subnet for the Pi cable. The Pi takes over routing from
+   the Mac: NAS gateway, any static route on the router, and the NAS name for
+   other devices. Check: with the Mac asleep, the NAS is online and reachable by
+   IP address (DNS is still on the Mac until step 7).
+4. Logger, API and NAS sync as systemd services. Copy the data across, and run
+   only one logger against the PVS at a time. Check: no gap beyond the
+   switchover, NAS copy matches.
+5. Tailscale on the Pi: sign it into the tailnet lock, update the access
+   policy, change the apps' default address. Check: apps work away from home.
+6. NAS mail relay. Check: a NAS test email arrives.
+7. DNS last, as the whole house depends on it: dnsmasq and dnscrypt-proxy.
+   Check: lookups work from several devices with the Mac asleep.
+8. Let the Mac sleep. Certificate renewal, the Flickr upload and backups stay
+   on it and only run while it is awake.
+
 ## Open questions
 
 - Per-panel (microinverter) data: decided, log it (step 2).
