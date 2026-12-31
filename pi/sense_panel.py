@@ -7,7 +7,6 @@ Runs on the system Python, not uv: sense_hat needs the apt-installed RTIMULib.
 """
 
 import csv
-import math
 import os
 import signal
 import sys
@@ -18,13 +17,13 @@ from pathlib import Path
 INTERVAL_S = 60
 COLUMNS = ["timestamp", "temp_humidity_c", "temp_pressure_c", "cpu_c", "humidity_pct", "pressure_mb"]
 
-# The board sits above the warm Pi. Sensor 82.4 F in a 66 F room on 2026-12-30.
+# The board sits above the warm Pi. Measured 2026-12-30, display on, room at 66.5 F.
 # Only raw values are logged, so a better offset can be applied to old data too.
-OFFSET_F = 16.4
+OFFSET_F = 17.9
 
 NIGHT_KW = 0.05        # the solar meter idles near 0.03 kW in the dark
 BALANCED_KW = 0.05     # net power this small counts as neither import nor export
-FIRST_ROW_KW = 0.1     # one full row; each row above it doubles: 0.2, 0.4 ... 6.4 kW
+LIGHT_KW = 0.125       # per light: a row is 0.5 kW, a full bar 3.5 kW (ten panels in full sun)
 STALE = timedelta(minutes=5)
 ROTATION = 180         # the Pi stands with its power cable at the top
 
@@ -44,10 +43,10 @@ DIGITS = {
 
 
 def lights(kw: float) -> int:
-    """How many of a bar's 28 lights (4 wide, 7 high) to light."""
+    """How many of a bar's 28 lights (4 wide, 7 high) to light; at least one for any power."""
     if kw <= 0:
         return 0
-    return max(0, min(28, round(4 * (math.log2(kw / FIRST_ROW_KW) + 1))))
+    return max(1, min(28, round(kw / LIGHT_KW)))
 
 
 def gauge(solar_kw: float, house_kw: float, net_kw: float) -> list[tuple]:
