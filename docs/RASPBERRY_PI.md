@@ -2,7 +2,7 @@
 
 A Raspberry Pi 3 Model B with a Sense HAT, set up on 2026-12-30. It runs a trial
 copy of the logger next to the Mac's, and shows live solar power on its display.
-The Mac is still the main logger; nothing on the Pi is copied to the NAS.
+The Mac is still the main logger, and backs up the Pi's readings every hour.
 
 In the commands below, replace `<user>`, `<pi-address>` and `<router-address>`.
 
@@ -13,9 +13,7 @@ In the commands below, replace `<user>`, `<pi-address>` and `<router-address>`.
 - Storage: a memory card is enough. The Pi writes about 0.3 GB a day (454 MB in
   34 hours, measured 2027-01-01), so a 128 GB card is filled about once a year.
   When replacing it, choose a "High Endurance" card. A thumb drive is no better.
-- Any card can fail suddenly, so the readings need a daily backup off the Pi
-  before it becomes the main logger. There is none yet: the Mac logs the same
-  solar data, but `indoor/` exists only on the Pi.
+- Any card can fail suddenly, so the readings are backed up: see Backup.
 
 ## Operating system
 
@@ -97,6 +95,29 @@ data. Measure again if the Pi moves: sensor temperature minus thermometer.
 
 `ROTATION` turns the picture; 180 suits the power cable at the top.
 
+## Backup
+
+The Mac's hourly job, `launchd/sync-to-nas.sh`, fetches the Pi's readings into
+`solarpi/` in its own data folder, then copies everything to the NAS. Files are
+never deleted from either copy. It runs only while the Mac is awake.
+
+It uses the same key as the NAS copy, which has no passphrase, so the Pi limits
+that key to reading the data folder. One line in `~/.ssh/authorized_keys` on the Pi:
+
+```
+restrict,command="/usr/bin/rrsync -ro /home/<user>/.local/share/pvs-logger" ssh-ed25519 <public key> pvs-backup-read-only
+```
+
+Turn it on in the Mac's `.env` (`/` means that data folder):
+
+```
+PI_RSYNC_SRC="<user>@solarpi.local:/"
+```
+
+Check: `tail ~/Library/Logs/pvs-logger-sync.log` on the Mac should show
+`fetched from Pi` and `synced to NAS` every hour. To restore, copy the files back
+with your normal login.
+
 ## Automatic updates
 
 ```sh
@@ -159,6 +180,6 @@ The ones without it stay on the home network.
 ## Still to do
 
 - Compare the Pi's readings with the Mac's after a day or two.
-- Daily backup of the readings, including `indoor/`.
+- A backup that does not need the Mac awake, before the Pi becomes the main logger.
 - Flight tracking, once the receiver arrives; then measure the writes again.
 - The rest of step 10 in [PLAN.md](PLAN.md).
