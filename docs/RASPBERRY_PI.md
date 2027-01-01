@@ -10,8 +10,12 @@ In the commands below, replace `<user>`, `<pi-address>` and `<router-address>`.
 
 - Power: a good 5 V, 2.5 A micro-USB supply and a short, thick cable. A NAS USB
   port was not enough. `vcgencmd get_throttled` should print `0x0`.
-- Before the Pi becomes the main logger it needs an SSD: constant writing wears
-  out memory cards.
+- Storage: a memory card is enough. The Pi writes about 0.3 GB a day (454 MB in
+  34 hours, measured 2027-01-01), so a 128 GB card is filled about once a year.
+  When replacing it, choose a "High Endurance" card. A thumb drive is no better.
+- Any card can fail suddenly, so the readings need a daily backup off the Pi
+  before it becomes the main logger. There is none yet: the Mac logs the same
+  solar data, but `indoor/` exists only on the Pi.
 
 ## Operating system
 
@@ -155,5 +159,6 @@ The ones without it stay on the home network.
 ## Still to do
 
 - Compare the Pi's readings with the Mac's after a day or two.
-- Flight tracking, once the receiver arrives.
+- Daily backup of the readings, including `indoor/`.
+- Flight tracking, once the receiver arrives; then measure the writes again.
 - The rest of step 10 in [PLAN.md](PLAN.md).

@@ -151,7 +151,9 @@ $15-50 a year.
 - Start with the existing Pi 3 Model B (1 GB, Wi-Fi). Buy a newer one only if
   it proves too slow, for example routing NAS traffic over its Wi-Fi.
 - Needs a proper 5 V 2.5 A supply (the NAS USB port under-powers it), a fresh
-  Raspberry Pi OS Lite, and an SSD, since the logger writes every minute.
+  Raspberry Pi OS Lite, and a daily backup of the readings off the Pi. A memory
+  card is enough, no SSD: the Pi writes about 0.3 GB a day (measured
+  2027-01-01). Measure again once flight tracking runs.
 - The NAS cannot be cabled to the router. The Pi sits beside it, cabled to the
   NAS's second port and on Wi-Fi to the home network. The Mac keeps its own
   direct cable to the NAS.
